@@ -29,6 +29,9 @@ final class ServerMenuAvailability extends ValueNotifier<MenuAvailability> {
   /// How often to ask.
   final Duration interval;
 
+  /// False after a refresh that got no answer: the home shows a quiet pill.
+  final ValueNotifier<bool> reachable = ValueNotifier<bool>(true);
+
   Timer? _timer;
   bool _disposed = false;
 
@@ -41,12 +44,18 @@ final class ServerMenuAvailability extends ValueNotifier<MenuAvailability> {
   /// Fetches now. On failure the last answer stands.
   Future<void> refresh() async {
     try {
-      if (!await _ensureSession()) return;
+      if (!await _ensureSession()) {
+        if (!_disposed) reachable.value = false;
+        return;
+      }
       final List<dynamic> rows =
           await _client().rpc<List<dynamic>>('menu_availability');
-      if (!_disposed) value = availabilityFromRows(rows);
+      if (_disposed) return;
+      value = availabilityFromRows(rows);
+      reachable.value = true;
     } catch (error) {
       debugPrint('menu_availability failed: $error');
+      if (!_disposed) reachable.value = false;
     }
   }
 
@@ -54,6 +63,7 @@ final class ServerMenuAvailability extends ValueNotifier<MenuAvailability> {
   void dispose() {
     _disposed = true;
     _timer?.cancel();
+    reachable.dispose();
     super.dispose();
   }
 }

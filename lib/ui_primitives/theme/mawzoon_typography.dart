@@ -47,7 +47,7 @@ final class MawzoonTypography extends ThemeExtension<MawzoonTypography> {
   /// offline build or a test.
   factory MawzoonTypography.forLanguage(
     AppLanguage language, {
-    MawzoonFonts fonts = const GoogleMawzoonFonts(),
+    MawzoonFonts fonts = const BundledMawzoonFonts(),
   }) {
     final bool ar = language == AppLanguage.arabic;
 

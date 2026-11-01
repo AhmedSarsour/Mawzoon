@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 
+import '../../order_tracking/domain/ready_notice.dart';
 import '../../order_tracking/domain/tracked_order.dart';
 import '../domain/guest_phone.dart';
 import '../domain/order_placement.dart';
@@ -16,8 +17,16 @@ class OrderGatewayScope extends InheritedWidget {
     this.onMenuStale,
     this.phoneMemory,
     this.tracker,
+    this.readyNotifier,
+    this.onOrderFinished,
     super.key,
   });
+
+  /// Offers and sends "your plate is ready".
+  final ReadyNotifier? readyNotifier;
+
+  /// Kiosk: the customer is finished; start clean for the next one.
+  final VoidCallback? onOrderFinished;
 
   /// Reads and cancels the guest's own orders (receipt and tracking screens).
   final OrderTracker? tracker;
@@ -42,5 +51,7 @@ class OrderGatewayScope extends InheritedWidget {
       gateway != oldWidget.gateway ||
       onMenuStale != oldWidget.onMenuStale ||
       phoneMemory != oldWidget.phoneMemory ||
-      tracker != oldWidget.tracker;
+      tracker != oldWidget.tracker ||
+      readyNotifier != oldWidget.readyNotifier ||
+      onOrderFinished != oldWidget.onOrderFinished;
 }

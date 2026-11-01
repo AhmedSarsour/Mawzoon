@@ -7,6 +7,7 @@ import '../../../ui_primitives/controls/mawzoon_pill_button.dart';
 import '../../../ui_primitives/motion/motion.dart';
 import '../../../ui_primitives/text/mawzoon_text.dart';
 import '../../../ui_primitives/theme/theme_context.dart';
+import '../domain/ready_notice.dart';
 import '../domain/tracked_order.dart';
 
 /// The guest's order, from "pay at the counter" to "ready".
@@ -23,6 +24,8 @@ class OrderStatusScreen extends StatefulWidget {
     required this.orderId,
     this.initial,
     this.tracker,
+    this.notifier,
+    this.onDone,
     super.key,
   });
 
@@ -35,6 +38,13 @@ class OrderStatusScreen extends StatefulWidget {
   /// Live updates and cancel. Null in previews: the screen stays as given.
   final OrderTracker? tracker;
 
+  /// Offers and sends "your plate is ready". Null: no offer.
+  final ReadyNotifier? notifier;
+
+  /// Kiosk: replaces "back" with a finish button, so the next customer starts
+  /// clean instead of landing on this guest's order. Null on a phone.
+  final VoidCallback? onDone;
+
   @override
   State<OrderStatusScreen> createState() => _OrderStatusScreenState();
 }
@@ -45,17 +55,22 @@ class _OrderStatusScreenState extends State<OrderStatusScreen> {
   bool _cancelling = false;
   String? _notice;
   StreamSubscription<TrackedOrder?>? _sub;
+  bool _offerReady = false;
 
   @override
   void initState() {
     super.initState();
     _order = widget.initial;
+    unawaited(_loadOffer());
     _sub = widget.tracker?.watch(widget.orderId).listen((TrackedOrder? next) {
       if (!mounted) return;
       setState(() {
         if (next == null) {
           _missing = _order == null;
         } else {
+          if (next.stage != _order?.stage) {
+            unawaited(widget.notifier?.update(next, context.appLanguage));
+          }
           _order = next;
           _missing = false;
         }
@@ -63,10 +78,33 @@ class _OrderStatusScreenState extends State<OrderStatusScreen> {
     });
   }
 
+  Future<void> _loadOffer() async {
+    final ReadyChoice? choice = await widget.notifier?.choice();
+    if (mounted && choice == ReadyChoice.unasked) {
+      setState(() => _offerReady = true);
+    }
+  }
+
+  void _answerOffer({required bool yes}) {
+    final ReadyNotifier? notifier = widget.notifier;
+    if (notifier == null) return;
+    unawaited(yes ? notifier.accept() : notifier.decline());
+    setState(() => _offerReady = false);
+  }
+
   @override
   void dispose() {
     unawaited(_sub?.cancel());
     super.dispose();
+  }
+
+  void _leave() {
+    final VoidCallback? done = widget.onDone;
+    if (done != null) {
+      done();
+    } else {
+      unawaited(Navigator.of(context).maybePop());
+    }
   }
 
   bool get _ar => context.appLanguage == AppLanguage.arabic;
@@ -145,7 +183,7 @@ class _OrderStatusScreenState extends State<OrderStatusScreen> {
           ? _Message(
               title: _t('لم نجد هذا الطلب', "We couldn't find this order"),
               detail: '',
-              onBack: () => Navigator.of(context).maybePop(),
+              onBack: _leave,
               backLabel: _t('العودة للقائمة', 'Back to the menu'),
             )
           : const Center(child: CircularProgressIndicator());
@@ -155,6 +193,12 @@ class _OrderStatusScreenState extends State<OrderStatusScreen> {
         notice: _notice,
         cancelling: _cancelling,
         onCancel: widget.tracker == null ? null : _confirmCancel,
+        offer: _offerReady
+            ? _ReadyOffer(
+                onYes: () => _answerOffer(yes: true),
+                onNo: () => _answerOffer(yes: false),
+              )
+            : null,
       );
     } else if (order.stage == OrderStage.cancelled) {
       body = _Message(
@@ -169,33 +213,111 @@ class _OrderStatusScreenState extends State<OrderStatusScreen> {
                 'It was not paid in time. Nothing was made.',
               )
             : '',
-        onBack: () => Navigator.of(context).maybePop(),
+        onBack: _leave,
         backLabel: _t('العودة للقائمة', 'Back to the menu'),
       );
     } else {
       body = _Tracker(order: order, notice: _notice);
     }
-    return Scaffold(
-      backgroundColor: context.colors.canvas,
-      body: SafeArea(
-        child: Column(
-          children: <Widget>[
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: IconButton(
-                tooltip: _t('رجوع', 'Back'),
-                iconSize: 24,
-                constraints: BoxConstraints.tightFor(
-                  width: context.space.thumbTarget,
-                  height: context.space.thumbTarget,
+    final bool kiosk = widget.onDone != null;
+    return PopScope(
+      canPop: !kiosk,
+      child: Scaffold(
+        backgroundColor: context.colors.canvas,
+        body: SafeArea(
+          child: Column(
+            children: <Widget>[
+              if (kiosk)
+                SizedBox(height: context.space.base)
+              else
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: IconButton(
+                    tooltip: _t('رجوع', 'Back'),
+                    iconSize: 24,
+                    constraints: BoxConstraints.tightFor(
+                      width: context.space.thumbTarget,
+                      height: context.space.thumbTarget,
+                    ),
+                    onPressed: _leave,
+                    icon: const BackButtonIcon(),
+                  ),
                 ),
-                onPressed: () => Navigator.of(context).maybePop(),
-                icon: const BackButtonIcon(),
-              ),
-            ),
-            Expanded(child: body),
-          ],
+              Expanded(child: body),
+              if (kiosk && order != null && order.stage != OrderStage.cancelled)
+                Padding(
+                  padding: EdgeInsetsDirectional.all(context.space.base),
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: MawzoonPillButton(
+                      label: _t('انتهيت — طلب جديد', 'Done — new order'),
+                      primary: true,
+                      onPressed: _leave,
+                    ),
+                  ),
+                ),
+            ],
+          ),
         ),
+      ),
+    );
+  }
+}
+
+/// "Tell me when it's ready": asked here, where it's useful. Says plainly that
+/// it needs the app alive (no server push yet) rather than over-promising.
+class _ReadyOffer extends StatelessWidget {
+  const _ReadyOffer({required this.onYes, required this.onNo});
+
+  final VoidCallback onYes;
+  final VoidCallback onNo;
+
+  @override
+  Widget build(BuildContext context) {
+    final bool ar = context.appLanguage == AppLanguage.arabic;
+    return Container(
+      margin: EdgeInsetsDirectional.only(top: context.space.snug),
+      padding: EdgeInsetsDirectional.all(context.space.base),
+      decoration: BoxDecoration(
+        color: context.colors.structure,
+        borderRadius: BorderRadius.circular(context.space.radiusSurface),
+        border: Border.all(color: context.colors.hairline),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          MawzoonText(
+            ar ? 'نبلغك لما يجهز صحنك؟' : 'Tell you when your plate is ready?',
+            style: context.type.body.copyWith(fontWeight: FontWeight.w700),
+          ),
+          MawzoonText(
+            ar
+                ? 'يعمل طالما التطبيق مفتوح في الخلفية.'
+                : 'Works while the app stays open in the background.',
+            style: context.type.caption,
+            color: context.colors.inkSoft,
+          ),
+          SizedBox(height: context.space.snug),
+          Row(
+            children: <Widget>[
+              Expanded(
+                child: MawzoonPillButton(
+                  label: ar ? 'نعم' : 'Yes',
+                  primary: false,
+                  onPressed: onYes,
+                ),
+              ),
+              SizedBox(width: context.space.tight),
+              Expanded(
+                child: MawzoonPillButton(
+                  label: ar ? 'لا شكرًا' : 'No thanks',
+                  primary: false,
+                  onPressed: onNo,
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }
@@ -223,12 +345,14 @@ class _Receipt extends StatelessWidget {
     required this.notice,
     required this.cancelling,
     required this.onCancel,
+    this.offer,
   });
 
   final TrackedOrder order;
   final String? notice;
   final bool cancelling;
   final VoidCallback? onCancel;
+  final Widget? offer;
 
   @override
   Widget build(BuildContext context) {
@@ -247,16 +371,19 @@ class _Receipt extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
                 Center(
-                  child: Container(
-                    width: 52,
-                    height: 52,
-                    decoration: BoxDecoration(
-                      color: context.colors.olive,
-                      shape: BoxShape.circle,
-                    ),
-                    child: Icon(
-                      Icons.check_rounded,
-                      color: context.colors.onOlive,
+                  child: Hero(
+                    tag: orderHeroTag,
+                    child: Container(
+                      width: 52,
+                      height: 52,
+                      decoration: BoxDecoration(
+                        color: context.colors.olive,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        Icons.check_rounded,
+                        color: context.colors.onOlive,
+                      ),
                     ),
                   ),
                 ),
@@ -330,11 +457,13 @@ class _Receipt extends StatelessWidget {
                 _Step(
                   n: 2,
                   text: t(
-                    'نبدأ التحضير بعد الدفع — 12–15 دقيقة',
+                    // LRMs keep the range reading 12 to 15 inside RTL text.
+                    'نبدأ التحضير بعد الدفع — \u200E12–15\u200E دقيقة',
                     'We start making it after you pay — 12–15 min',
                   ),
                 ),
                 _Step(n: 3, text: t('نناديك برقمك', 'We call your number')),
+                if (offer != null) offer!,
               ],
             ),
           ),

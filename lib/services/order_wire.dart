@@ -8,8 +8,10 @@ import '../core/pricing/money.dart';
 import '../features/cart_checkout/domain/delivery_address.dart';
 import '../features/cart_checkout/domain/order_draft.dart';
 import '../features/cart_checkout/domain/order_placement.dart';
-import '../features/curated_menu/data/signature_plate_catalog.dart';
+import '../features/curated_menu/domain/signature_match.dart';
 import '../features/curated_menu/domain/signature_plate.dart';
+
+export '../features/curated_menu/domain/signature_match.dart' show signaturePlateFor;
 import '../features/plate_builder/domain/plate_selection.dart';
 
 // How the app's domain types read on the wire to Postgres
@@ -27,21 +29,6 @@ String serverOrderType(FulfilmentMode mode) => switch (mode) {
       FulfilmentMode.delivery => 'DELIVERY',
       FulfilmentMode.pickup => 'PICKUP',
     };
-
-/// The chef's plate [selection] is, if its three components are exactly one.
-///
-/// Matched on components rather than on how the guest got there: a plate built
-/// by hand that happens to equal a signature *is* that signature to the kitchen.
-SignaturePlate? signaturePlateFor(PlateSelection selection) {
-  for (final SignaturePlate plate in SignaturePlateCatalog.all) {
-    if (plate.protein == selection.protein &&
-        plate.carb == selection.carb &&
-        plate.fiber == selection.fiber) {
-      return plate;
-    }
-  }
-  return null;
-}
 
 double _oneDecimal(double value) => (value * 10).round() / 10;
 

@@ -9,4 +9,8 @@ abstract final class LaunchSwitches {
   /// Paying by card in the app: on once the payment provider is wired
   /// (Module 12, part E). Until then a card order would reach the kitchen unpaid.
   static const bool cardPayment = false;
+
+  /// The premium home (Module 13): welcome question, real plate, one-tap
+  /// order. Off falls back to the Module 1–12 builder home.
+  static const bool premiumHome = true;
 }

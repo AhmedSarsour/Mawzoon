@@ -23,6 +23,8 @@ import 'package:mawzoon/services/server_menu_availability.dart';
 import 'package:mawzoon/services/supabase_back_office.dart';
 import 'package:mawzoon/services/supabase_counter_desk.dart';
 import 'package:mawzoon/services/supabase_kitchen_feed.dart';
+import 'package:mawzoon/services/supabase_event_sink.dart';
+import 'package:mawzoon/services/supabase_kiosk_session.dart';
 import 'package:mawzoon/services/supabase_order_gateway.dart';
 import 'package:mawzoon/services/supabase_order_tracker.dart';
 import 'package:mawzoon/services/supabase_unpaid_orders.dart';
@@ -226,6 +228,34 @@ Future<void> _run() async {
   // A third guest leaves one unpaid for the counter's list.
   await auth.signOut();
   final OrderPlaced c = await _placeFresh(gateway, pickup);
+
+  _check(
+    await supabaseEventSink()(<Map<String, Object>>[
+      <String, Object>{
+        'event': 'app_open',
+        'props': <String, String>{'portion': 'standardBalance'},
+      },
+    ]),
+    'a guest can send a usage event',
+  );
+
+  // Kiosk: the next customer on one tablet is a new guest, so the last one's
+  // unpaid order can't refuse them, and they can't see it.
+  final String firstCustomer = auth.currentUser!.id;
+  await SupabaseKioskSession().reset();
+  _check(
+    auth.currentUser!.id != firstCustomer && auth.currentUser!.isAnonymous,
+    'a kiosk reset makes a new anonymous guest',
+  );
+  _check(
+    await tracker.openOrder() == null,
+    "the next kiosk customer doesn't see the last one's order",
+  );
+  final OrderPlaced next = await _placeFresh(gateway, pickup);
+  _check(
+    await tracker.cancel(next.orderId) == CancelResult.cancelled,
+    'the next kiosk customer can order despite the unpaid one',
+  );
 
   // ── Kitchen ──────────────────────────────────────────────────────────────
   await auth.signOut();

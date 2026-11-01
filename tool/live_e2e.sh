@@ -66,5 +66,5 @@ for _ in $(seq 1 120); do
   grep -qE "E2E (PASS|FAIL)|Error:|Failed to compile" "$LOG" && break
 done
 sleep 1
-grep -E "^\s*ok |E2E (PASS|FAIL)|Error|Exception|StateError" "$LOG" | grep -v "^\s*$" | head -40
+grep -E "^\s*ok |E2E (PASS|FAIL)|Error|Exception|StateError" "$LOG" | grep -v "^\s*$" | tail -80
 grep -q "E2E PASS" "$LOG"

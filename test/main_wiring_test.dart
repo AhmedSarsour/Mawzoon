@@ -8,7 +8,9 @@ import 'package:mawzoon/core/menu/stock_status.dart';
 import 'package:mawzoon/features/cart_checkout/domain/order_draft.dart';
 import 'package:mawzoon/features/cart_checkout/domain/order_placement.dart';
 import 'package:mawzoon/features/cart_checkout/presentation/checkout_sheet.dart';
-import 'package:mawzoon/features/order_home/presentation/order_home_screen.dart';
+import 'package:mawzoon/core/nutrition/portion_scale.dart';
+import 'package:mawzoon/features/premium_home/domain/guest_habits.dart';
+import 'package:mawzoon/features/premium_home/presentation/premium_home_screen.dart';
 import 'package:mawzoon/features/plate_builder/domain/plate_selection.dart';
 import 'package:mawzoon/main.dart';
 import 'package:mawzoon/services/server_menu_availability.dart';
@@ -37,7 +39,13 @@ void main() {
       ensureSession: () async => false,
     );
     await tester.pumpWidget(
-      MawzoonApp(orders: _NeverCalled(), availability: availability),
+      MawzoonApp(
+        orders: _NeverCalled(),
+        availability: availability,
+        habits: MemoryHabitStore(
+          GuestHabits.fresh.welcome(PortionScale.standardBalance),
+        ),
+      ),
     );
     await tester.pump(const Duration(seconds: 1));
 
@@ -49,7 +57,7 @@ void main() {
     });
     await tester.pump();
 
-    final BuildContext home = tester.element(find.byType(OrderHomeScreen));
+    final BuildContext home = tester.element(find.byType(PremiumHomeScreen));
     unawaited(
       showCheckoutSheet(
         home,

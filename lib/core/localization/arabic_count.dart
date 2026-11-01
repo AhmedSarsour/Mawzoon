@@ -43,3 +43,12 @@ String arabicItemsGenitive(int n) => arabicCounted(
       few: 'مواد',
       many: 'مادة',
     );
+
+/// How many times: `مرة واحدة`, `مرتين`, `4 مرات`, `11 مرة`.
+String arabicTimes(int n) => arabicCounted(
+      n,
+      one: 'مرة واحدة',
+      two: 'مرتين',
+      few: 'مرات',
+      many: 'مرة',
+    );

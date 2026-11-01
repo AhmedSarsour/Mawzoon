@@ -23,7 +23,7 @@ abstract final class AppTheme {
   /// The dark theme — Smoked Obsidian. The app's primary appearance.
   static ThemeData dark({
     AppLanguage language = AppLanguage.arabic,
-    MawzoonFonts fonts = const GoogleMawzoonFonts(),
+    MawzoonFonts fonts = const BundledMawzoonFonts(),
   }) =>
       _build(
         colors: MawzoonColors.dark(),
@@ -34,7 +34,7 @@ abstract final class AppTheme {
   /// The light theme — Warm Culinary Linen.
   static ThemeData light({
     AppLanguage language = AppLanguage.arabic,
-    MawzoonFonts fonts = const GoogleMawzoonFonts(),
+    MawzoonFonts fonts = const BundledMawzoonFonts(),
   }) =>
       _build(
         colors: MawzoonColors.light(),
@@ -46,7 +46,7 @@ abstract final class AppTheme {
   static ThemeData of(
     Brightness brightness, {
     AppLanguage language = AppLanguage.arabic,
-    MawzoonFonts fonts = const GoogleMawzoonFonts(),
+    MawzoonFonts fonts = const BundledMawzoonFonts(),
   }) =>
       brightness == Brightness.dark
           ? dark(language: language, fonts: fonts)
