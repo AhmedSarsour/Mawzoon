@@ -61,10 +61,12 @@ void main() {
     unawaited(
       showCheckoutSheet(
         home,
-        selection: PlateSelection.empty
-            .select(MawzoonCatalog.herbGrilledBreast)
-            .select(MawzoonCatalog.steamedBasmati)
-            .select(MawzoonCatalog.charredGardenVeggies),
+        plates: <PlateSelection>[
+          PlateSelection.empty
+              .select(MawzoonCatalog.herbGrilledBreast)
+              .select(MawzoonCatalog.steamedBasmati)
+              .select(MawzoonCatalog.charredGardenVeggies),
+        ],
       ),
     );
     await tester.pump();

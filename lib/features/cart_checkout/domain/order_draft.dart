@@ -1,3 +1,6 @@
+import 'package:flutter/foundation.dart' show listEquals;
+
+import '../../../core/localization/arabic_count.dart';
 import '../../../core/localization/localized_text.dart';
 import '../../../core/menu/ingredient_option.dart';
 import '../../../core/menu/stock_status.dart';
@@ -22,24 +25,39 @@ final class PriceBreakdown {
     required this.loadUplift,
     required this.deliveryFee,
     required this.tax,
+    this.plateCount = 1,
   });
 
   /// Prices [selection] for [mode].
   factory PriceBreakdown.forPlate({
     required PlateSelection selection,
     required FulfilmentMode mode,
+  }) =>
+      PriceBreakdown.forPlates(
+        plates: <PlateSelection>[selection],
+        mode: mode,
+      );
+
+  /// Prices several plates for [mode]. Delivery is charged once per order, not
+  /// per plate (`place_order` does the same).
+  factory PriceBreakdown.forPlates({
+    required List<PlateSelection> plates,
+    required FulfilmentMode mode,
   }) {
-    final Money surcharges = Money(selection.surchargeMinorUnits);
-    final Money uplift = switch (selection.scale) {
-      PortionScale.standardBalance => Money.zero,
-      PortionScale.athleticLoad => athleticLoadUplift,
-    };
+    final Money surcharges = Money.sum(<Money>[
+      for (final PlateSelection p in plates) Money(p.surchargeMinorUnits),
+    ]);
+    final Money uplift = Money.sum(<Money>[
+      for (final PlateSelection p in plates) _upliftFor(p),
+    ]);
     final Money delivery =
         mode == FulfilmentMode.delivery ? standardDeliveryFee : Money.zero;
-    final Money total = basePlatePrice + surcharges + uplift + delivery;
+    final Money base = basePlatePrice * plates.length;
+    final Money total = base + surcharges + uplift + delivery;
 
     return PriceBreakdown._(
-      base: basePlatePrice,
+      plateCount: plates.length,
+      base: base,
       componentSurcharges: surcharges,
       loadUplift: uplift,
       deliveryFee: delivery,
@@ -49,6 +67,16 @@ final class PriceBreakdown {
 
   /// The price of any plate before its components are counted.
   static const Money basePlatePrice = Money(4900);
+
+  static Money _upliftFor(PlateSelection plate) => switch (plate.scale) {
+        PortionScale.standardBalance => Money.zero,
+        PortionScale.athleticLoad => athleticLoadUplift,
+      };
+
+  /// What one plate costs on its own: base, upgrades and uplift, no delivery.
+  /// The figure the Duo/Family and plan-plate maths work from.
+  static Money plateOnly(PlateSelection plate) =>
+      basePlatePrice + Money(plate.surchargeMinorUnits) + _upliftFor(plate);
 
   /// A flat uplift for the Athletic Load. The guest is buying a bigger plate,
   /// not auditing a scale ticket.
@@ -61,7 +89,10 @@ final class PriceBreakdown {
   /// (עוסק פטור). Mirrored in `public.pricing.vat_basis_points`.
   static const int vatBasisPoints = 1800;
 
-  /// The plate before components.
+  /// How many plates this prices.
+  final int plateCount;
+
+  /// The plates before components (the base price once per plate).
   final Money base;
 
   /// Upcharges for the chosen components.
@@ -84,7 +115,21 @@ final class PriceBreakdown {
   ///
   /// A row reading "Delivery 0.00" on a pickup order is noise pretending to be
   /// transparency.
-  List<(LocalizedText, Money)> lines() => <(LocalizedText, Money)>[
+  List<(LocalizedText, Money)> lines() => plateCount > 1
+      ? <(LocalizedText, Money)>[
+          // Each plate's own price sits on its row in the cart; here they are
+          // one line, so the discount below it is read against a single figure.
+          (
+            LocalizedText(
+              ar: arabicPlates(plateCount),
+              en: '$plateCount plates',
+            ),
+            base + componentSurcharges + loadUplift,
+          ),
+          if (!deliveryFee.isZero)
+            (const LocalizedText(ar: 'التوصيل', en: 'Delivery'), deliveryFee),
+        ]
+      : <(LocalizedText, Money)>[
         (const LocalizedText(ar: 'الطبق', en: 'Plate'), base),
         if (!componentSurcharges.isZero)
           (
@@ -122,6 +167,7 @@ final class PriceBreakdown {
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is PriceBreakdown &&
+          other.plateCount == plateCount &&
           other.base == base &&
           other.componentSurcharges == componentSurcharges &&
           other.loadUplift == loadUplift &&
@@ -129,8 +175,14 @@ final class PriceBreakdown {
           other.tax == tax;
 
   @override
-  int get hashCode =>
-      Object.hash(base, componentSurcharges, loadUplift, deliveryFee, tax);
+  int get hashCode => Object.hash(
+        plateCount,
+        base,
+        componentSurcharges,
+        loadUplift,
+        deliveryFee,
+        tax,
+      );
 }
 
 /// An order the guest has not placed yet.
@@ -138,19 +190,29 @@ final class PriceBreakdown {
 /// Immutable, like everything else in the domain: each change to the sheet
 /// produces a new draft, so the sheet can never show a total computed from a
 /// selection that has since changed underneath it.
+///
+/// One or more plates. Order-level choices (how it leaves, payment, coupon)
+/// apply to all of them.
 final class OrderDraft {
   /// Creates a draft.
   const OrderDraft({
-    required this.selection,
+    required this.plates,
     required this.mode,
     required this.payment,
     this.address,
     this.note,
     this.phone,
+    this.couponCode,
+    this.useCredit = true,
   });
 
-  /// The plate being ordered.
-  final PlateSelection selection;
+  /// The most plates an order holds when the server hasn't said otherwise
+  /// (`offer_settings.max_plates`). The server enforces its own number.
+  static const int defaultMaxPlates = 4;
+
+  /// The plates being ordered, in the order the guest added them. Never empty:
+  /// the sheet closes when the last one is removed.
+  final List<PlateSelection> plates;
 
   /// Delivery or pickup.
   final FulfilmentMode mode;
@@ -168,18 +230,39 @@ final class OrderDraft {
   /// Required for delivery, so the driver can call; optional for pickup.
   final String? phone;
 
-  /// The plate's nutrition, so the confirmation can restate what was ordered.
-  NutritionalSummary get summary => selection.summary;
+  /// The coupon the guest typed. The server decides whether it applies: a bigger
+  /// discount beats it, and then it isn't spent.
+  final String? couponCode;
 
-  /// The itemised price.
+  /// Whether prepaid plates may be spent on this order.
+  final bool useCredit;
+
+  /// The first plate. For the things that think in one meal (the post-meal
+  /// reflection); anything that sells or cooks goes through [plates].
+  PlateSelection get firstPlate => plates.first;
+
+  /// The first plate's nutrition, for the same one-meal readers.
+  NutritionalSummary get summary => firstPlate.summary;
+
+  /// What each plate costs on its own (no delivery), in cart order. The
+  /// discount engine works from these.
+  List<Money> get platePrices => <Money>[
+        for (final PlateSelection p in plates) PriceBreakdown.plateOnly(p),
+      ];
+
+  /// The itemised price of the whole order.
   PriceBreakdown get price =>
-      PriceBreakdown.forPlate(selection: selection, mode: mode);
+      PriceBreakdown.forPlates(plates: plates, mode: mode);
 
-  /// The components on the plate, in build order.
-  List<IngredientOption> get components => <IngredientOption>[
-        if (selection.protein != null) selection.protein!,
-        if (selection.carb != null) selection.carb!,
-        if (selection.fiber != null) selection.fiber!,
+  /// The first plate's components, in build order.
+  List<IngredientOption> get components => componentsOf(firstPlate);
+
+  /// [plate]'s components, in build order.
+  static List<IngredientOption> componentsOf(PlateSelection plate) =>
+      <IngredientOption>[
+        if (plate.protein != null) plate.protein!,
+        if (plate.carb != null) plate.carb!,
+        if (plate.fiber != null) plate.fiber!,
       ];
 
   /// Whether this draft can be placed.
@@ -192,17 +275,18 @@ final class OrderDraft {
   bool isPlaceableIn(MenuAvailability availability) =>
       blockerIn(availability) == null;
 
-  /// Components on this plate the kitchen can no longer make.
+  /// Components on any plate the kitchen can no longer make.
   ///
-  /// The plate itself is never edited to remove them. A guest who assembled
-  /// something while the last tray of it was being sold has not made a
-  /// mistake, and silently deleting their choice at the payment step is how an
-  /// app gets accused of changing an order. They are told which one, by name,
-  /// and they change it.
+  /// The plates themselves are never edited to remove them. A guest who
+  /// assembled something while the last tray of it was being sold has not made
+  /// a mistake, and silently deleting their choice at the payment step is how
+  /// an app gets accused of changing an order. They are told which one, by
+  /// name, and they change it.
   List<IngredientOption> unavailableIn(MenuAvailability availability) =>
       <IngredientOption>[
-        for (final IngredientOption component in components)
-          if (!availability.canOrder(component.id)) component,
+        for (final PlateSelection plate in plates)
+          for (final IngredientOption component in componentsOf(plate))
+            if (!availability.canOrder(component.id)) component,
       ];
 
   /// Why the order cannot be placed, or `null` when it can.
@@ -214,7 +298,7 @@ final class OrderDraft {
   /// store says, so it is reported first; being told a component is off while
   /// two compartments are still empty is an answer to a question nobody asked.
   LocalizedText? blockerIn(MenuAvailability availability) {
-    if (!selection.isComplete) {
+    if (plates.any((PlateSelection p) => !p.isComplete)) {
       return const LocalizedText(
         ar: 'أكمل أقسام الطبق الثلاثة',
         en: 'Finish all three compartments',
@@ -268,48 +352,98 @@ final class OrderDraft {
   /// [address] is kept when omitted; switching to pickup does not discard it,
   /// so a guest who changes their mind twice does not have to pick it again.
   OrderDraft copyWith({
-    PlateSelection? selection,
+    List<PlateSelection>? plates,
     FulfilmentMode? mode,
     PaymentMethod? payment,
     DeliveryAddress? address,
     String? note,
   }) =>
       OrderDraft(
-        selection: selection ?? this.selection,
+        plates: plates ?? this.plates,
         mode: mode ?? this.mode,
         payment: payment ?? this.payment,
         address: address ?? this.address,
         note: note ?? this.note,
         phone: phone,
+        couponCode: couponCode,
+        useCredit: useCredit,
       );
 
-  @override
-  String toString() => 'OrderDraft(${mode.name}, ${payment.name}, '
-      '${price.total})';
+  /// A copy without the plate at [index]. Null when it was the last one: the
+  /// order is empty, and the sheet goes back to the builder.
+  OrderDraft? withoutPlate(int index) {
+    if (index < 0 || index >= plates.length || plates.length == 1) return null;
+    return copyWith(
+      plates: <PlateSelection>[
+        for (int i = 0; i < plates.length; i++)
+          if (i != index) plates[i],
+      ],
+    );
+  }
 
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is OrderDraft &&
-          other.selection == selection &&
-          other.mode == mode &&
-          other.payment == payment &&
-          other.address == address &&
-          other.note == note &&
-          other.phone == phone;
-
-  /// A copy with [phone] replaced — including by null, which [copyWith]
-  /// can't express.
-  OrderDraft withPhone(String? phone) => OrderDraft(
-        selection: selection,
+  /// A copy with [code] as its coupon; null removes it.
+  OrderDraft withCoupon(String? code) => OrderDraft(
+        plates: plates,
         mode: mode,
         payment: payment,
         address: address,
         note: note,
         phone: phone,
+        couponCode: code,
+        useCredit: useCredit,
+      );
+
+  /// A copy that does or doesn't spend prepaid plates.
+  OrderDraft withCredit({required bool use}) => OrderDraft(
+        plates: plates,
+        mode: mode,
+        payment: payment,
+        address: address,
+        note: note,
+        phone: phone,
+        couponCode: couponCode,
+        useCredit: use,
       );
 
   @override
-  int get hashCode =>
-      Object.hash(selection, mode, payment, address, note, phone);
+  String toString() => 'OrderDraft(${plates.length} plates, ${mode.name}, '
+      '${payment.name}, ${price.total})';
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is OrderDraft &&
+          listEquals(other.plates, plates) &&
+          other.mode == mode &&
+          other.payment == payment &&
+          other.address == address &&
+          other.note == note &&
+          other.phone == phone &&
+          other.couponCode == couponCode &&
+          other.useCredit == useCredit;
+
+  /// A copy with [phone] replaced — including by null, which [copyWith]
+  /// can't express.
+  OrderDraft withPhone(String? phone) => OrderDraft(
+        plates: plates,
+        mode: mode,
+        payment: payment,
+        address: address,
+        note: note,
+        phone: phone,
+        couponCode: couponCode,
+        useCredit: useCredit,
+      );
+
+  @override
+  int get hashCode => Object.hash(
+        Object.hashAll(plates),
+        mode,
+        payment,
+        address,
+        note,
+        phone,
+        couponCode,
+        useCredit,
+      );
 }

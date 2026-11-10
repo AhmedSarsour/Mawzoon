@@ -1,3 +1,5 @@
+import 'package:mawzoon/features/offers/domain/offers.dart';
+import 'package:mawzoon/core/pricing/offer_discount.dart';
 import 'dart:async';
 import 'dart:io';
 import 'dart:math';
@@ -28,7 +30,7 @@ OrderDraft _draft(
   FulfilmentMode mode = FulfilmentMode.pickup,
 }) =>
     OrderDraft(
-      selection: selection,
+      plates: <PlateSelection>[selection],
       mode: mode,
       payment: PaymentMethod.counter,
       address: SavedPlaces.home,
@@ -47,24 +49,58 @@ PostgrestException _pg(
       hint: hint,
     );
 
+/// The `plates` entries of a payload.
+List<Map<String, Object?>> _plates(Map<String, Object?> payload) =>
+    (payload['plates']! as List<Object?>).cast<Map<String, Object?>>();
+
 void main() {
   group('placeOrderPayload', () {
     test('a custom pickup sends choices, never a price', () {
       final Map<String, Object?> p = placeOrderPayload(_draft(_custom));
+      final Map<String, Object?> plate = _plates(p).single;
       expect(p['order_type'], 'PICKUP');
       expect(p['payment_method'], 'counter');
-      expect(p['volume'], 'STANDARD');
-      expect(p['protein_id'], MawzoonCatalog.grilledSalmon.id);
-      expect(p['carb_id'], MawzoonCatalog.steamedBasmati.id);
-      expect(p['fiber_id'], MawzoonCatalog.charredGardenVeggies.id);
-      expect(p.containsKey('signature_plate_id'), isFalse);
+      expect(plate['volume'], 'STANDARD');
+      expect(plate['protein_id'], MawzoonCatalog.grilledSalmon.id);
+      expect(plate['carb_id'], MawzoonCatalog.steamedBasmati.id);
+      expect(plate['fiber_id'], MawzoonCatalog.charredGardenVeggies.id);
+      expect(plate.containsKey('signature_plate_id'), isFalse);
       expect(
         p.containsKey('delivery_address'),
         isFalse,
         reason: 'pickup sends no address even though the draft keeps one',
       );
       expect(p.keys.where((String k) => k.contains('price')), isEmpty);
-      expect(p['title'], contains(MawzoonCatalog.grilledSalmon.name.ar));
+      expect(plate['title'], contains(MawzoonCatalog.grilledSalmon.name.ar));
+      expect(
+        p.containsKey('protein_id'),
+        isFalse,
+        reason: 'plates live in "plates"; the top level is the order',
+      );
+    });
+
+    test('two plates travel as two entries, each its own', () {
+      final PlateSelection other = PlateSelection.empty
+          .select(MawzoonCatalog.herbGrilledBreast)
+          .select(MawzoonCatalog.steamedBasmati)
+          .select(MawzoonCatalog.charredGardenVeggies)
+          .copyWith(scale: PortionScale.athleticLoad);
+      final OrderDraft two = OrderDraft(
+        plates: <PlateSelection>[_custom, other],
+        mode: FulfilmentMode.pickup,
+        payment: PaymentMethod.counter,
+      );
+      final List<Map<String, Object?>> plates = _plates(placeOrderPayload(two));
+      expect(plates, hasLength(2));
+      expect(plates[0]['protein_id'], MawzoonCatalog.grilledSalmon.id);
+      expect(plates[0]['volume'], 'STANDARD');
+      expect(plates[1]['protein_id'], MawzoonCatalog.herbGrilledBreast.id);
+      expect(plates[1]['volume'], 'ATHLETIC');
+      expect(
+        (plates[1]['nutrition']! as Map<String, Object?>)['calories'],
+        other.summary.displayKilocalories,
+        reason: 'nutrition is per plate; the server sums it',
+      );
     });
 
     test('a plate equal to a chef plate is sent as that chef plate', () {
@@ -72,9 +108,10 @@ void main() {
       final Map<String, Object?> p = placeOrderPayload(
         _draft(chef.selectionAt(PortionScale.athleticLoad)),
       );
-      expect(p['signature_plate_id'], chef.id);
-      expect(p['title'], chef.name.ar);
-      expect(p['volume'], 'ATHLETIC');
+      final Map<String, Object?> plate = _plates(p).single;
+      expect(plate['signature_plate_id'], chef.id);
+      expect(plate['title'], chef.name.ar);
+      expect(plate['volume'], 'ATHLETIC');
     });
 
     test('delivery joins the address the way a driver reads it', () {
@@ -92,12 +129,84 @@ void main() {
     test('nutrition is the figure the guest saw', () {
       final OrderDraft draft = _draft(_custom);
       final Map<String, Object?> nutrition =
-          placeOrderPayload(draft)['nutrition']! as Map<String, Object?>;
+          _plates(placeOrderPayload(draft)).single['nutrition']!
+              as Map<String, Object?>;
       expect(nutrition['calories'], draft.summary.displayKilocalories);
       expect(
         nutrition['protein_g'],
         closeTo(draft.summary.totalMacros.proteinGrams, 0.05),
       );
+    });
+  });
+
+  group('offers on the wire', () {
+    test('a coupon and a saved plate travel; defaults stay off the wire', () {
+      final OrderDraft plain = _draft(_custom);
+      expect(placeOrderPayload(plain).containsKey('coupon_code'), isFalse);
+      expect(placeOrderPayload(plain).containsKey('use_credit'), isFalse);
+      final Map<String, Object?> p = placeOrderPayload(
+        plain.withCoupon('WELCOME').withCredit(use: false),
+      );
+      expect(p['coupon_code'], 'WELCOME');
+      expect(p['use_credit'], false);
+    });
+
+    test('phone and copy keep the coupon; null removes it', () {
+      final OrderDraft d = _draft(_custom).withCoupon('WELCOME');
+      expect(d.withPhone('+972501234567').couponCode, 'WELCOME');
+      expect(d.copyWith(note: 'x').couponCode, 'WELCOME');
+      expect(d.withCoupon(null).couponCode, isNull);
+    });
+
+    test('the server\'s discount is read from its answer', () {
+      final OrderPlaced placed = orderPlacedFrom(<String, dynamic>{
+        'order_id': 'x',
+        'order_number': 101,
+        'total_minor_units': 600,
+        'discount_minor_units': 4900,
+        'discount_source': 'credit',
+      });
+      expect(placed.discount, const Money(4900));
+      expect(placed.discountSource, DiscountSource.credit);
+      expect(placed.discountPlates, 0, reason: 'an older answer has no count');
+    });
+
+    test('plan plates spent and a bundle are read from the answer', () {
+      final OrderPlaced credit = orderPlacedFrom(<String, dynamic>{
+        'order_id': 'x',
+        'order_number': 102,
+        'total_minor_units': 1400,
+        'discount_minor_units': 9800,
+        'discount_source': 'credit',
+        'discount_plates': 2,
+      });
+      expect(credit.discountPlates, 2);
+      final OrderPlaced duo = orderPlacedFrom(<String, dynamic>{
+        'order_id': 'y',
+        'order_number': 103,
+        'total_minor_units': 9500,
+        'discount_minor_units': 900,
+        'discount_source': 'bundle',
+        'discount_plates': 0,
+      });
+      expect(duo.discountSource, DiscountSource.bundle);
+    });
+
+    test('offer refusals say why', () {
+      PlaceOrderOutcome refusal(String message, [String? details]) =>
+          outcomeFromError(
+            PostgrestException(message: message, code: 'P0001', details: details),
+          );
+      final OrderRefused coupon = placeOutcomeFrom(<String, dynamic>{
+        'refused': 'coupon_invalid',
+        'detail': 'used_up',
+      }) as OrderRefused;
+      expect(coupon.reason, RefusalReason.couponInvalid);
+      expect(coupon.couponRefusal, CouponRefusal.usedUp);
+      expect((refusal('phone_unverified') as OrderRefused).reason,
+          RefusalReason.phoneUnverified,);
+      expect((refusal('not_released') as OrderRefused).reason,
+          RefusalReason.notReleased,);
     });
   });
 

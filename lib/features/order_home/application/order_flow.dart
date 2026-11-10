@@ -10,6 +10,7 @@ import '../../cart_checkout/domain/delivery_address.dart';
 import '../../cart_checkout/domain/guest_phone.dart';
 import '../../cart_checkout/domain/order_draft.dart';
 import '../../cart_checkout/domain/order_placement.dart';
+import '../../cart_checkout/domain/plate_title.dart';
 import '../../cart_checkout/presentation/checkout_sheet.dart';
 import '../../cart_checkout/presentation/order_gateway_scope.dart';
 import '../../mindful_satiety/presentation/reflection_surfaces.dart';
@@ -52,9 +53,20 @@ mixin OrderFlow<T extends StatefulWidget> on State<T> {
         ),
       );
 
-  /// Runs checkout for [selection]. Returns the draft once it was placed (or
-  /// confirmed locally with no gateway), null if the guest backed out or was
-  /// sent to an order already open.
+  /// Plates the guest chose "add a plate" on and has not ordered yet. The
+  /// next [checkout] adds the plate on show to these.
+  List<PlateSelection> _held = const <PlateSelection>[];
+
+  /// How many plates wait in the cart while the guest picks another.
+  int get heldPlates => _held.length;
+
+  /// Whether this screen offers "add a plate". A shared kiosk says no.
+  bool get allowAddPlate => true;
+
+  /// Runs checkout for [selection] and any plates already in the cart. Returns
+  /// the draft once it was placed (or confirmed locally with no gateway), null
+  /// if the guest backed out, went to add another plate, or was sent to an
+  /// order already open.
   Future<OrderDraft?> checkout(PlateSelection selection) async {
     final OrderGatewayScope? scope = OrderGatewayScope.maybeOf(context);
     final PhoneMemory? phones = scope?.phoneMemory;
@@ -62,16 +74,27 @@ mixin OrderFlow<T extends StatefulWidget> on State<T> {
     if (!mounted) return null;
     final CheckoutResult? result = await showCheckoutSheet(
       context,
-      selection: selection,
+      plates: <PlateSelection>[..._held, selection],
       phone: phone,
+      allowAddPlate: allowAddPlate,
     );
     if (result == null || !mounted) return null;
+    if (result.emptied) {
+      setState(() => _held = const <PlateSelection>[]);
+      return null;
+    }
+    if (result.addPlate) {
+      // Back to the builder with the plates so far kept in the cart.
+      setState(() => _held = result.draft.plates);
+      return null;
+    }
     final String? openId = result.openOrderId;
     if (openId != null) {
-      // Refused: one unpaid order at a time. Show that one; keep the plate.
+      // Refused: one unpaid order at a time. Show that one; keep the plates.
       unawaited(showOrder(openId, tracker: scope?.tracker));
       return null;
     }
+    setState(() => _held = const <PlateSelection>[]);
     final OrderDraft placed = result.draft;
     final String? usedPhone = placed.phone;
     if (result.placed != null && usedPhone != null && usedPhone != phone) {
@@ -100,6 +123,17 @@ mixin OrderFlow<T extends StatefulWidget> on State<T> {
             total: order.total,
             dueAt: order.paymentDueAt,
             isDelivery: placed.mode == FulfilmentMode.delivery,
+            // The server's figures, not the sheet's preview.
+            discount: order.discount,
+            discountSource: order.discountSource,
+            discountPlates: order.discountPlates,
+            plates: <TrackedPlate>[
+              for (final PlateSelection p in placed.plates)
+                TrackedPlate(
+                  title: plateTitleAr(p),
+                  price: PriceBreakdown.plateOnly(p),
+                ),
+            ],
           ),
         ),
       );

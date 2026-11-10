@@ -20,6 +20,16 @@ enum SoldOutReason {
       ar: 'أوقفه المدير',
       en: 'Taken off by a manager',
     ),
+  ),
+
+  /// A new dish that isn't open to this guest yet (Module 14 early access).
+  /// Not a stock fact: the shelf may be full.
+  notReleased(
+    label: LocalizedText(ar: 'يُفتح قريبًا', en: 'Opens soon'),
+    note: LocalizedText(
+      ar: 'لم يُفتح لهذا الضيف بعد',
+      en: "Not open to this guest yet",
+    ),
   );
 
   const SoldOutReason({required this.label, required this.note});
@@ -175,6 +185,21 @@ final class MenuAvailability {
 
   /// Whether [componentId] can be ordered.
   bool canOrder(String componentId) => statusOf(componentId).isOrderable;
+
+  /// This menu with [ids] closed as not released yet. Ids already sold out
+  /// keep their own reason. O(n) in the menu's size.
+  MenuAvailability withUnreleased(Set<String> ids) {
+    if (ids.isEmpty) return this;
+    return MenuAvailability(<String, StockStatus>{
+      ..._byComponent,
+      for (final String id in ids)
+        if (_byComponent[id] is! SoldOut)
+          id: const SoldOut(
+            reason: SoldOutReason.notReleased,
+            portionsRemaining: 0,
+          ),
+    });
+  }
 
   /// Every component that is not being sold.
   Set<String> get soldOut => <String>{

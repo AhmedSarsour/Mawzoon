@@ -5,12 +5,19 @@ import 'package:flutter/services.dart';
 
 import 'core/localization/localized_text.dart';
 import 'features/counter_desk/application/counter_controller.dart';
+import 'features/counter_desk/application/plan_sale_controller.dart';
+import 'features/counter_desk/domain/plan_desk.dart';
+import 'features/counter_desk/presentation/plan_sale_screen.dart';
+import 'features/offers/domain/offers.dart';
+import 'features/offers/domain/plan_terms.dart';
 import 'features/counter_desk/domain/counter_payment.dart';
 import 'features/counter_desk/domain/unpaid_order.dart';
 import 'features/counter_desk/presentation/counter_screen.dart';
 import 'features/staff_auth/domain/staff_auth.dart';
 import 'features/staff_auth/presentation/staff_gate.dart';
 import 'services/supabase_counter_desk.dart';
+import 'services/supabase_offers.dart';
+import 'services/supabase_plan_counter.dart';
 import 'services/supabase_service.dart';
 import 'services/supabase_staff_auth.dart';
 import 'services/supabase_unpaid_orders.dart';
@@ -44,8 +51,19 @@ class MawzoonCounterApp extends StatelessWidget {
     this.language = AppLanguage.arabic,
     this.feed,
     this.desk,
+    this.planDesk,
+    this.offers,
+    bool? planSales,
     super.key,
-  });
+  }) : _planSales = planSales;
+
+  final bool? _planSales;
+
+  /// Where plan sales go. Null: live.
+  final PlanDesk? planDesk;
+
+  /// Where the plan list comes from. Null: live.
+  final OffersGateway? offers;
 
   /// Staff sign-in; the list shows only behind it.
   final StaffAuth auth;
@@ -81,6 +99,10 @@ class MawzoonCounterApp extends StatelessWidget {
           signedIn: (BuildContext context) => _LiveCounter(
             feed: feed ?? SupabaseUnpaidOrders(),
             desk: desk ?? SupabaseCounterDesk(),
+            planDesk: planDesk ?? SupabasePlanCounter(),
+            offers: offers ?? SupabaseOffers(),
+            // Hidden until the terms are reviewed (LaunchSwitches.planSales).
+            canSellPlans: _planSales ?? planSalesOpen(),
           ),
         ),
       );
@@ -89,10 +111,19 @@ class MawzoonCounterApp extends StatelessWidget {
 /// Owns the controller, so signing out (removing this widget) also closes the
 /// realtime channel.
 class _LiveCounter extends StatefulWidget {
-  const _LiveCounter({required this.feed, required this.desk});
+  const _LiveCounter({
+    required this.feed,
+    required this.desk,
+    required this.planDesk,
+    required this.offers,
+    required this.canSellPlans,
+  });
 
+  final bool canSellPlans;
   final UnpaidOrderFeed feed;
   final CounterDesk desk;
+  final PlanDesk planDesk;
+  final OffersGateway offers;
 
   @override
   State<_LiveCounter> createState() => _LiveCounterState();
@@ -109,5 +140,23 @@ class _LiveCounterState extends State<_LiveCounter> {
   }
 
   @override
-  Widget build(BuildContext context) => CounterScreen(controller: _controller);
+  Widget build(BuildContext context) => CounterScreen(
+        controller: _controller,
+        onSellPlan: widget.canSellPlans ? _sellPlan : null,
+      );
+
+  /// One controller per visit, made before the route so a rebuild of the
+  /// route can't reset a half-filled sale.
+  Future<void> _sellPlan() async {
+    final PlanSaleController sale = PlanSaleController(
+      desk: widget.planDesk,
+      loadPlans: () async => (await widget.offers.load())?.plans,
+    );
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (BuildContext context) => PlanSaleScreen(controller: sale),
+      ),
+    );
+    sale.dispose();
+  }
 }

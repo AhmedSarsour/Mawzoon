@@ -24,11 +24,12 @@ void main() {
 
   /// A placeable pickup order built from three components.
   OrderDraft orderOf(List<IngredientOption> components) => OrderDraft(
-        selection: PlateSelection(
+        plates: <PlateSelection>[PlateSelection(
           protein: components[0] as ProteinOption,
           carb: components[1] as CarbOption,
           fiber: components[2] as FiberOption,
         ),
+        ],
         mode: FulfilmentMode.pickup,
         payment: PaymentMethod.counter,
       );
@@ -685,7 +686,7 @@ void main() {
 
     test('an unfinished plate is told to finish before it is told no', () {
       const OrderDraft half = OrderDraft(
-        selection: PlateSelection(protein: chicken),
+        plates: <PlateSelection>[PlateSelection(protein: chicken)],
         mode: FulfilmentMode.pickup,
         payment: PaymentMethod.counter,
       );

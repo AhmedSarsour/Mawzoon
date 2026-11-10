@@ -77,7 +77,7 @@ void main() {
                 onPressed: () async {
                   result = await showCheckoutSheet(
                     context,
-                    selection: _plate,
+                    plates: <PlateSelection>[_plate],
                     phone: '+972501234567',
                     // Edits below switch modes, so the full sheet is shown.
                     offerDelivery: true,

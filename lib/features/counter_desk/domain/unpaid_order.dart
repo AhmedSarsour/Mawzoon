@@ -10,6 +10,7 @@ final class UnpaidOrder {
     this.dueAt,
     this.createdAt,
     this.title = '',
+    this.plateCount = 1,
   });
 
   /// The server's id.
@@ -27,8 +28,11 @@ final class UnpaidOrder {
   /// When it was placed.
   final DateTime? createdAt;
 
-  /// The plate.
+  /// The plates, joined.
   final String title;
+
+  /// How many plates the cashier is taking money for.
+  final int plateCount;
 
   /// `M-<number>`.
   String get code => 'M-$number';

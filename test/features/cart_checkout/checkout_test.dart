@@ -123,7 +123,7 @@ void main() {
   group('the draft knows what it is missing', () {
     test('an incomplete plate cannot be placed, and says so', () {
       final OrderDraft draft = OrderDraft(
-        selection: _partialPlate,
+        plates: <PlateSelection>[_partialPlate],
         mode: FulfilmentMode.pickup,
         payment: PaymentMethod.card,
       );
@@ -133,7 +133,7 @@ void main() {
 
     test('delivery without an address cannot be placed, and says so', () {
       final OrderDraft draft = OrderDraft(
-        selection: _completePlate,
+        plates: <PlateSelection>[_completePlate],
         mode: FulfilmentMode.delivery,
         payment: PaymentMethod.card,
       );
@@ -143,7 +143,7 @@ void main() {
 
     test('pickup needs no address', () {
       final OrderDraft draft = OrderDraft(
-        selection: _completePlate,
+        plates: <PlateSelection>[_completePlate],
         mode: FulfilmentMode.pickup,
         payment: PaymentMethod.counter,
       );
@@ -153,7 +153,7 @@ void main() {
 
     test('switching to pickup keeps the address for the way back', () {
       final OrderDraft delivery = OrderDraft(
-        selection: _completePlate,
+        plates: <PlateSelection>[_completePlate],
         mode: FulfilmentMode.delivery,
         payment: PaymentMethod.card,
         address: SavedPlaces.home,
@@ -168,7 +168,7 @@ void main() {
 
     test('lists its components in build order', () {
       final OrderDraft draft = OrderDraft(
-        selection: _completePlate,
+        plates: <PlateSelection>[_completePlate],
         mode: FulfilmentMode.pickup,
         payment: PaymentMethod.card,
       );
@@ -216,7 +216,7 @@ void main() {
           localizationsDelegates: mawzoonLocalizationsDelegates,
           home: Scaffold(
             body: CheckoutSheet(
-              selection: plate ?? _completePlate,
+              plates: <PlateSelection>[plate ?? _completePlate],
               phone: phone,
               offerDelivery: true,
               offerCard: true,
@@ -267,7 +267,7 @@ void main() {
                   onPressed: () async {
                     placed = await showCheckoutSheet(
                       context,
-                      selection: _completePlate,
+                      plates: <PlateSelection>[_completePlate],
                       phone: remembered,
                       offerDelivery: true,
                       offerCard: true,
@@ -389,7 +389,7 @@ void main() {
           locale: const Locale('ar'),
           supportedLocales: mawzoonSupportedLocales,
           localizationsDelegates: mawzoonLocalizationsDelegates,
-          home: Scaffold(body: CheckoutSheet(selection: _completePlate)),
+          home: Scaffold(body: CheckoutSheet(plates: <PlateSelection>[_completePlate])),
         ),
       );
       await tester.pump(const Duration(milliseconds: 300));
@@ -423,7 +423,7 @@ void main() {
   group('delivery is card only', () {
     test('moving to delivery swaps the counter for card', () {
       final OrderDraft pickup = OrderDraft(
-        selection: _completePlate,
+        plates: <PlateSelection>[_completePlate],
         mode: FulfilmentMode.pickup,
         payment: PaymentMethod.counter,
       );
@@ -448,7 +448,7 @@ void main() {
           localizationsDelegates: mawzoonLocalizationsDelegates,
           home: Scaffold(
             body: CheckoutSheet(
-              selection: _completePlate,
+              plates: <PlateSelection>[_completePlate],
               phone: '+972501234567',
               offerDelivery: true,
               offerCard: true,

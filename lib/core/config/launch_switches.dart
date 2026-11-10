@@ -13,4 +13,10 @@ abstract final class LaunchSwitches {
   /// The premium home (Module 13): welcome question, real plate, one-tap
   /// order. Off falls back to the Module 1–12 builder home.
   static const bool premiumHome = true;
+
+  /// Selling meal plans and packs (Module 14). Off until a lawyer has reviewed
+  /// the terms (`PlanTerms.reviewedOn`) and the restaurant's phone is filled in
+  /// (`PlanTerms.contactPhone`); `plan_terms_test.dart` fails if this is on
+  /// while either is missing. Members who already hold a plan still see theirs.
+  static const bool planSales = false;
 }

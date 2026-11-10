@@ -165,6 +165,10 @@ final class ManagerSuiteController extends ChangeNotifier {
 
   /// Deducts a placed order from the store.
   ///
+  /// First plate only: this in-memory ledger predates the server's stock
+  /// (Module 11) and nothing in the app calls it. Multi-plate orders are drawn
+  /// by `place_order`.
+  ///
   /// This is the one call the ordering side makes. Idempotent on [orderCode],
   /// so a retried placement does not cost the kitchen a second plate, and it
   /// never refuses: the food is being made either way, and a shortfall is
@@ -176,7 +180,7 @@ final class ManagerSuiteController extends ChangeNotifier {
     final DeductionOutcome outcome = _ledger.deduct(
       orderCode: orderCode,
       components: order.components,
-      scale: order.selection.scale,
+      scale: order.firstPlate.scale,
       portions: _book,
     );
     if (outcome is DeductionApplied) _recompute();
@@ -191,7 +195,7 @@ final class ManagerSuiteController extends ChangeNotifier {
     final DeductionOutcome outcome = _ledger.restore(
       orderCode: orderCode,
       components: order.components,
-      scale: order.selection.scale,
+      scale: order.firstPlate.scale,
       portions: _book,
     );
     if (outcome is DeductionApplied) _recompute();

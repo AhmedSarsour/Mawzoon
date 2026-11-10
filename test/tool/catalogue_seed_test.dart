@@ -18,6 +18,22 @@ void main() {
       expect(File(parityPath).readAsStringSync(), buildParity(), reason: _fix);
     });
 
+    test('offer parity test SQL is current', () {
+      expect(
+        File(offerParityPath).readAsStringSync(),
+        buildOfferParity(),
+        reason: _fix,
+      );
+    });
+
+    test('order offer parity test SQL is current', () {
+      expect(
+        File(orderOfferParityPath).readAsStringSync(),
+        buildOrderOfferParity(),
+        reason: _fix,
+      );
+    });
+
     test('the app sends the fingerprint of the menu it was built with', () {
       expect(
         File(fingerprintPath).readAsStringSync(),

@@ -26,15 +26,16 @@ final class KitchenTicketRef {
   /// Creates a reference.
   const KitchenTicketRef({
     required this.orderId,
-    required this.itemId,
+    required this.itemIds,
     required this.status,
   });
 
   /// `orders.id`.
   final String orderId;
 
-  /// `order_items.id` — the plate whose stations are tapped.
-  final String itemId;
+  /// `order_items.id` of every plate, in the ticket's plate order: the plate
+  /// whose stations are tapped is found by its index.
+  final List<String> itemIds;
 
   /// `orders.status` when last read.
   final String status;
@@ -52,64 +53,77 @@ PortionScale _scale(String? volume) => volume == 'ATHLETIC'
 
 /// Rows from `orders` (with `order_items` embedded) as tickets.
 ///
-/// One plate per order today, as `place_order` writes. An order whose plate
-/// names a component this build doesn't know is skipped, loudly, rather than
-/// shown with a station missing — a cook can't make what the ticket can't say.
+/// Every `order_items` row is a plate. They carry no position, so they are
+/// sorted by id: the board numbers them the same way on every read. An order
+/// with any plate naming a component this build doesn't know is skipped,
+/// loudly, rather than shown with a plate or station missing: a cook can't make
+/// what the ticket can't say.
 KitchenSnapshot kitchenSnapshotFromRows(List<dynamic> rows) {
   final List<KitchenTicket> tickets = <KitchenTicket>[];
   final Map<String, KitchenTicketRef> refs = <String, KitchenTicketRef>{};
 
   for (final Map<String, dynamic> order in rows.cast<Map<String, dynamic>>()) {
-    final List<dynamic> items =
-        order['order_items'] as List<dynamic>? ?? const <dynamic>[];
+    final List<Map<String, dynamic>> items =
+        (order['order_items'] as List<dynamic>? ?? const <dynamic>[])
+            .cast<Map<String, dynamic>>()
+            .toList()
+          ..sort(
+            (Map<String, dynamic> a, Map<String, dynamic> b) =>
+                (a['id'] as String).compareTo(b['id'] as String),
+          );
     if (items.isEmpty) continue;
-    final Map<String, dynamic> item = items.first as Map<String, dynamic>;
-    final PortionScale scale = _scale(item['volume_type'] as String?);
 
-    final List<IngredientOption?> options = <IngredientOption?>[
-      for (final String key in <String>['protein_id', 'carb_id', 'fiber_id'])
-        MawzoonCatalog.optionById(item[key] as String),
-    ];
-    if (options.contains(null)) {
+    final List<KitchenPlate> plates = <KitchenPlate>[];
+    for (final Map<String, dynamic> item in items) {
+      final PortionScale scale = _scale(item['volume_type'] as String?);
+      final List<IngredientOption?> options = <IngredientOption?>[
+        for (final String key in <String>['protein_id', 'carb_id', 'fiber_id'])
+          MawzoonCatalog.optionById(item[key] as String),
+      ];
+      if (options.contains(null)) break;
+      final Map<String, dynamic> stations =
+          (item['station_status'] as Map<String, dynamic>?) ??
+              const <String, dynamic>{};
+      plates.add(
+        KitchenPlate(
+          scale: scale,
+          instructions: <KitchenStation, StationInstruction>{
+            for (final IngredientOption option
+                in options.cast<IngredientOption>())
+              KitchenStation.forSegment(option.segment):
+                  StationInstruction.from(option, scale),
+          },
+          prepped: <KitchenStation>{
+            for (final KitchenStation s in KitchenStation.values)
+              if (stations[s.name] == true) s,
+          },
+        ),
+      );
+    }
+    if (plates.length != items.length) {
       debugPrint(
         'kitchen: order ${order['order_number']} names an unknown component',
       );
       continue;
     }
 
-    final Map<String, dynamic> stations =
-        (item['station_status'] as Map<String, dynamic>?) ??
-            const <String, dynamic>{};
     final String status = order['status'] as String;
     final String code = 'M-${order['order_number']}';
-
     tickets.add(
       KitchenTicket(
         code: code,
         placedAt: DateTime.parse(order['created_at'] as String).toLocal(),
-        scale: scale,
         mode: order['order_type'] == 'DELIVERY'
             ? FulfilmentMode.delivery
             : FulfilmentMode.pickup,
         note: order['note'] as String?,
-        instructions: <KitchenStation, StationInstruction>{
-          for (final IngredientOption option
-              in options.cast<IngredientOption>())
-            KitchenStation.forSegment(option.segment):
-                StationInstruction.from(option, scale),
-        },
-        status: TicketStatus.from(
-          prepped: <KitchenStation>{
-            for (final KitchenStation s in KitchenStation.values)
-              if (stations[s.name] == true) s,
-          },
-          packaged: status == 'READY',
-        ),
+        plates: plates,
+        packaged: status == 'READY',
       ),
     );
     refs[code] = KitchenTicketRef(
       orderId: order['id'] as String,
-      itemId: item['id'] as String,
+      itemIds: <String>[for (final Map<String, dynamic> i in items) i['id'] as String],
       status: status,
     );
   }

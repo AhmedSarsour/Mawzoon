@@ -3,10 +3,12 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../../core/localization/localized_text.dart';
+import '../../../core/pricing/money.dart';
 import '../../../ui_primitives/controls/mawzoon_pill_button.dart';
 import '../../../ui_primitives/motion/motion.dart';
 import '../../../ui_primitives/text/mawzoon_text.dart';
 import '../../../ui_primitives/theme/theme_context.dart';
+import '../../offers/domain/offer_copy.dart';
 import '../domain/ready_notice.dart';
 import '../domain/tracked_order.dart';
 
@@ -339,6 +341,18 @@ Widget _latin(
       ),
     );
 
+/// `خصم الكوبون: 10.00 ₪`. What the server took off, named by its source.
+String _savedLine(BuildContext context, TrackedOrder order) {
+  final AppLanguage language = context.appLanguage;
+  final String label = discountLabel(
+    order.discountSource,
+    plates: order.plates.length,
+    creditPlates: order.discountPlates == 0 ? 1 : order.discountPlates,
+  ).resolve(language);
+  return '$label: '
+      '\u200E${order.discount.format(language)}';
+}
+
 class _Receipt extends StatelessWidget {
   const _Receipt({
     required this.order,
@@ -445,9 +459,22 @@ class _Receipt extends StatelessWidget {
                           color: context.colors.inkSoft,
                         ),
                       ),
+                      if (!order.discount.isZero)
+                        Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: MawzoonText(
+                            _savedLine(context, order),
+                            style: context.type.caption,
+                            color: context.colors.olive,
+                          ),
+                        ),
                     ],
                   ),
                 ),
+                if (order.plates.isNotEmpty) ...<Widget>[
+                  SizedBox(height: context.space.base),
+                  _PlateLines(order: order),
+                ],
                 SizedBox(height: context.space.comfortable),
                 _Step(
                   n: 1,
@@ -591,11 +618,23 @@ class _Tracker extends StatelessWidget {
     final bool ar = context.appLanguage == AppLanguage.arabic;
     String t(String a, String e) => ar ? a : e;
     final OrderStage stage = order.stage;
+    final int count = order.plates.length;
+    final bool many = count > 1;
     final String headline = switch (stage) {
       OrderStage.paid =>
         t('تم الدفع — طلبك في الطابور', 'Paid — you are in the queue'),
-      OrderStage.making => t('نحضّر صحنك الآن', 'We are making your plate'),
-      OrderStage.ready => t('صحنك جاهز — تفضّل', 'Your plate is ready'),
+      OrderStage.making => many
+          ? t(
+              count == 2 ? 'نحضّر طبقيك الآن' : 'نحضّر أطباقك الآن',
+              'We are making your plates',
+            )
+          : t('نحضّر صحنك الآن', 'We are making your plate'),
+      OrderStage.ready => many
+          ? t(
+              count == 2 ? 'طبقاك جاهزان — تفضّل' : 'أطباقك جاهزة — تفضّل',
+              'Your plates are ready',
+            )
+          : t('صحنك جاهز — تفضّل', 'Your plate is ready'),
       _ => t('بالهناء والعافية', 'Enjoy your meal'),
     };
     // Step 2 is "in the kitchen": current while paid or making.
@@ -628,14 +667,17 @@ class _Tracker extends StatelessWidget {
             state: _Mark.done,
             title: t('تم الدفع', 'Paid'),
             // LRM keeps the ₪ on its usual side inside RTL text.
-            detail: '\u200E${order.total.format(context.appLanguage)}',
+            detail: '\u200E${order.total.format(context.appLanguage)}'
+                '${order.discount.isZero ? '' : ' · ${_savedLine(context, order)}'}',
           ),
           _TimelineRow(
             state: inKitchen ? _Mark.current : _Mark.done,
             title: t('في المطبخ', 'In the kitchen'),
             detail: stage == OrderStage.paid
                 ? t('بانتظار الطباخ', 'Waiting for a cook')
-                : t('نحضّر صحنك', 'Making your plate'),
+                : (many
+                    ? t('نحضّر أطباقك', 'Making your plates')
+                    : t('نحضّر صحنك', 'Making your plate')),
           ),
           _TimelineRow(
             state: atLeastReady ? _Mark.current : _Mark.todo,
@@ -643,7 +685,10 @@ class _Tracker extends StatelessWidget {
             detail: t('نناديك برقمك', 'We call your number'),
             last: true,
           ),
-          if (order.title.isNotEmpty) ...<Widget>[
+          if (order.plates.isNotEmpty) ...<Widget>[
+            SizedBox(height: context.space.chapter),
+            _PlateLines(order: order),
+          ] else if (order.title.isNotEmpty) ...<Widget>[
             SizedBox(height: context.space.chapter),
             Container(
               padding: EdgeInsetsDirectional.all(context.space.base),
@@ -658,6 +703,67 @@ class _Tracker extends StatelessWidget {
           ],
           if (notice != null) MawzoonText(notice!, style: context.type.caption),
           SizedBox(height: context.space.comfortable),
+        ],
+      ),
+    );
+  }
+}
+
+/// Every plate on the order with its own price, then what the server took off.
+/// The total is stated above (paid / pay at the counter), not repeated here.
+class _PlateLines extends StatelessWidget {
+  const _PlateLines({required this.order});
+
+  final TrackedOrder order;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppLanguage language = context.appLanguage;
+    return Container(
+      key: const ValueKey<String>('order.plates'),
+      padding: EdgeInsetsDirectional.all(context.space.base),
+      decoration: BoxDecoration(
+        color: context.colors.structureElevated,
+        borderRadius: BorderRadius.circular(context.space.radiusCompartment),
+        border: Border.all(color: context.colors.hairline),
+      ),
+      child: Column(
+        children: <Widget>[
+          for (final TrackedPlate plate in order.plates)
+            Padding(
+              padding: EdgeInsetsDirectional.only(bottom: context.space.tight),
+              child: Row(
+                children: <Widget>[
+                  Expanded(
+                    child: MawzoonText(plate.title, style: context.type.body),
+                  ),
+                  _latin(context, plate.price.format(language), size: 15),
+                ],
+              ),
+            ),
+          if (!order.discount.isZero)
+            Row(
+              children: <Widget>[
+                Expanded(
+                  child: MawzoonText(
+                    discountLabel(
+                      order.discountSource,
+                      plates: order.plates.length,
+                      creditPlates:
+                          order.discountPlates == 0 ? 1 : order.discountPlates,
+                    ).resolve(language),
+                    style: context.type.body,
+                    color: context.colors.olive,
+                  ),
+                ),
+                _latin(
+                  context,
+                  Money(-order.discount.minorUnits).format(language),
+                  size: 15,
+                  color: context.colors.olive,
+                ),
+              ],
+            ),
         ],
       ),
     );

@@ -52,3 +52,12 @@ String arabicTimes(int n) => arabicCounted(
       few: 'مرات',
       many: 'مرة',
     );
+
+/// How many plates: `طبق واحد`, `طبقان`, `3 أطباق`, `11 طبقًا`.
+String arabicPlates(int n) => arabicCounted(
+      n,
+      one: 'طبق واحد',
+      two: 'طبقان',
+      few: 'أطباق',
+      many: 'طبقًا',
+    );

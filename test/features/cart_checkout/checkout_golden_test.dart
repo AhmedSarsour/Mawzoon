@@ -39,7 +39,7 @@ void main() {
           body: Align(
             alignment: Alignment.bottomCenter,
             child: CheckoutSheet(
-              selection: plate,
+              plates: <PlateSelection>[plate],
               phone: phone,
               offerDelivery: fullSheet,
               offerCard: fullSheet,

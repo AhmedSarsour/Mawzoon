@@ -42,12 +42,13 @@ void main() {
   }) {
     KitchenTicket ticket = KitchenTicket.fromOrder(
       OrderDraft(
-        selection: PlateSelection(
+        plates: <PlateSelection>[PlateSelection(
           protein: protein,
           carb: carb,
           fiber: fiber,
           scale: scale,
         ),
+        ],
         mode: mode,
         payment: PaymentMethod.card,
         address: mode == FulfilmentMode.delivery

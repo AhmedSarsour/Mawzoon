@@ -108,7 +108,7 @@ Future<void> _run() async {
 
   final SupabaseOrderGateway gateway = SupabaseOrderGateway();
   final OrderDraft pickup = OrderDraft(
-    selection: _plate,
+    plates: <PlateSelection>[_plate],
     mode: FulfilmentMode.pickup,
     payment: PaymentMethod.counter,
   );
@@ -142,7 +142,9 @@ Future<void> _run() async {
   );
 
   final PlaceOrderOutcome salmon = await gateway.place(
-    pickup.copyWith(selection: _plate.select(MawzoonCatalog.grilledSalmon)),
+    pickup.copyWith(
+      plates: <PlateSelection>[_plate.select(MawzoonCatalog.grilledSalmon)],
+    ),
     idempotencyKey: newIdempotencyKey(),
   );
   _check(
@@ -327,7 +329,7 @@ Future<void> _run() async {
   final KitchenTicket ticket =
       ticketIn(await paid.timeout(const Duration(seconds: 15)));
   _check(
-    ticket.instructions.length == 3 && ticket.status.prepped.isEmpty,
+    ticket.plates.single.instructions.length == 3 && ticket.status.prepped.isEmpty,
     'kitchen sees ${placed.code} with three stations to make',
   );
 

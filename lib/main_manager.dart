@@ -7,6 +7,7 @@ import 'features/manager_suite/presentation/manager_shell.dart';
 import 'features/staff_auth/domain/staff_auth.dart';
 import 'features/staff_auth/presentation/staff_gate.dart';
 import 'services/supabase_back_office.dart';
+import 'services/supabase_offers_admin.dart';
 import 'services/supabase_service.dart';
 import 'services/supabase_staff_auth.dart';
 import 'ui_primitives/theme/theme.dart';
@@ -132,5 +133,8 @@ class _LiveOfficeState extends State<_LiveOffice> {
   }
 
   @override
-  Widget build(BuildContext context) => ManagerShell(controller: _suite);
+  Widget build(BuildContext context) => ManagerShell(
+        controller: _suite,
+        offers: SupabaseOffersAdmin(),
+      );
 }

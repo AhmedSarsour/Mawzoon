@@ -66,7 +66,7 @@ void main() {
 
   test('delivery needs a phone; pickup does not; the request carries it', () {
     final OrderDraft delivery = OrderDraft(
-      selection: _plate,
+      plates: <PlateSelection>[_plate],
       mode: FulfilmentMode.delivery,
       payment: PaymentMethod.card,
       address: SavedPlaces.home,
@@ -107,7 +107,7 @@ void main() {
           localizationsDelegates: mawzoonLocalizationsDelegates,
           home: Scaffold(
             body: CheckoutSheet(
-              selection: _plate,
+              plates: <PlateSelection>[_plate],
               phone: phone,
               offerDelivery: true,
               offerCard: true,

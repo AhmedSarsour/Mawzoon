@@ -61,12 +61,13 @@ OrderDraft draft({
   PortionScale scale = PortionScale.standardBalance,
 }) =>
     OrderDraft(
-      selection: PlateSelection(
+      plates: <PlateSelection>[PlateSelection(
         protein: MawzoonCatalog.herbGrilledBreast,
         carb: MawzoonCatalog.wholeBulgur,
         fiber: MawzoonCatalog.charredGardenVeggies,
         scale: scale,
       ),
+      ],
       mode: mode,
       payment: PaymentMethod.card,
     );

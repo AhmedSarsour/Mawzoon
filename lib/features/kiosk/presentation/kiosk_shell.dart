@@ -126,6 +126,8 @@ class _KioskShellState extends State<KioskShell> {
                 ),
                 habits: GuestHabits.fresh.welcome(PortionScale.standardBalance),
                 clock: widget.clock,
+                // A shared device: one plate per customer.
+                multiPlate: false,
               ),
       );
 }

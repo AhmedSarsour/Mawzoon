@@ -36,6 +36,11 @@ dependencies:
   supabase_flutter: 2.18.3
   # Plate parallax (Module 13 X1): the only device-motion source. Pinned: no surprise native changes.
   sensors_plus: 7.1.1
+  # Module 14 R3: the system share sheet for the invite code (WhatsApp is where
+  # invites travel). Pinned exact: 13.3.1 resolved on Flutter 3.41.7 and only
+  # added packages (cross_file, fixnum, uuid, win32, ffi_leak_tracker), nothing
+  # existing moved.
+  share_plus: 13.3.1
 
 dev_dependencies:
   flutter_test:

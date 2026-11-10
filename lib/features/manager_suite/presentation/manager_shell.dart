@@ -5,7 +5,9 @@ import '../../../ui_primitives/motion/motion.dart';
 import '../../../ui_primitives/text/mawzoon_text.dart';
 import '../../../ui_primitives/theme/theme_context.dart';
 import '../application/manager_suite_controller.dart';
+import '../domain/offers_admin.dart';
 import 'inventory_screen.dart';
+import 'offers_admin_screen.dart';
 import 'recipe_calibrator_screen.dart';
 
 /// The two halves of the back office.
@@ -14,7 +16,10 @@ enum ManagerTab {
   inventory(label: LocalizedText(ar: 'المخزون', en: 'Inventory')),
 
   /// What the kitchen has measured.
-  recipes(label: LocalizedText(ar: 'المقادير', en: 'Recipes'));
+  recipes(label: LocalizedText(ar: 'المقادير', en: 'Recipes')),
+
+  /// Coupons, plans, held-back dishes and refunds. Managers only.
+  offers(label: LocalizedText(ar: 'العروض', en: 'Offers'));
 
   const ManagerTab({required this.label});
 
@@ -30,10 +35,19 @@ enum ManagerTab {
 /// behind a tab.
 class ManagerShell extends StatefulWidget {
   /// Creates the shell.
-  const ManagerShell({required this.controller, super.key, this.initialTab});
+  const ManagerShell({
+    required this.controller,
+    super.key,
+    this.initialTab,
+    this.offers,
+  });
 
   /// The suite being managed.
   final ManagerSuiteController controller;
+
+  /// The offers tools. Null: no Offers tab. With it, the tab appears only if
+  /// the account is a manager (the server checks every write regardless).
+  final OffersAdmin? offers;
 
   /// Which half to open on. Defaults to inventory.
   final ManagerTab? initialTab;
@@ -45,9 +59,27 @@ class ManagerShell extends StatefulWidget {
 class _ManagerShellState extends State<ManagerShell> {
   late ManagerTab _tab = widget.initialTab ?? ManagerTab.inventory;
 
+  /// Whether to show the Offers tab; settled once, by asking the server.
+  bool _isManager = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final OffersAdmin? offers = widget.offers;
+    if (offers != null) {
+      offers.isManager().then((bool yes) {
+        if (mounted && yes) setState(() => _isManager = true);
+      });
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final AppLanguage language = context.appLanguage;
+    final List<ManagerTab> tabs = <ManagerTab>[
+      for (final ManagerTab tab in ManagerTab.values)
+        if (tab != ManagerTab.offers || _isManager) tab,
+    ];
 
     return Scaffold(
       backgroundColor: context.colors.canvas,
@@ -64,7 +96,7 @@ class _ManagerShellState extends State<ManagerShell> {
                     style: context.type.display,
                   ),
                   const Spacer(),
-                  for (final ManagerTab tab in ManagerTab.values) ...<Widget>[
+                  for (final ManagerTab tab in tabs) ...<Widget>[
                     SizedBox(width: context.space.snug),
                     _TabChip(
                       tab: tab,
@@ -83,6 +115,7 @@ class _ManagerShellState extends State<ManagerShell> {
                 ManagerTab.recipes => RecipeCalibratorScreen(
                     controller: widget.controller,
                   ),
+                ManagerTab.offers => OffersAdminScreen(admin: widget.offers!),
               },
             ),
           ],

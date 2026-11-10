@@ -5,8 +5,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mawzoon/core/pricing/money.dart';
 import 'package:mawzoon/features/counter_desk/application/counter_controller.dart';
 import 'package:mawzoon/features/counter_desk/domain/counter_payment.dart';
+import 'package:mawzoon/features/counter_desk/domain/plan_desk.dart';
 import 'package:mawzoon/features/counter_desk/domain/unpaid_order.dart';
 import 'package:mawzoon/features/counter_desk/presentation/counter_screen.dart';
+import 'package:mawzoon/features/offers/domain/offers.dart';
 import 'package:mawzoon/features/staff_auth/domain/staff_auth.dart';
 import 'package:mawzoon/main_counter.dart';
 import 'package:mawzoon/ui_primitives/motion/motion.dart';
@@ -257,6 +259,77 @@ void main() {
     expect(searchByNumber(all, 'M-13').single.number, 13);
   });
 
+  Future<void> signedInCounter(
+    WidgetTester tester, {
+    bool? planSales,
+    List<UnpaidOrder> orders = const <UnpaidOrder>[],
+  }) async {
+    await tester.binding.setSurfaceSize(const Size(1180, 820));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final _Feed feed = _Feed();
+    await tester.pumpWidget(
+      MawzoonCounterApp(
+        auth: _SignedIn(),
+        feed: feed,
+        desk: _Desk(),
+        planDesk: _NoPlans(),
+        offers: _NoOffers(),
+        planSales: planSales,
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+    feed.out.add(orders);
+    await tester.pump();
+  }
+
+  testWidgets('"sell a plan" is hidden while plan sales are closed',
+      (WidgetTester tester) async {
+    // Default: LaunchSwitches.planSales is off and the terms are unreviewed.
+    await signedInCounter(tester);
+    expect(find.byType(CounterScreen), findsOneWidget);
+    expect(_well('بيع خطة'), findsNothing);
+  });
+
+  testWidgets('"sell a plan" shows once sales are open',
+      (WidgetTester tester) async {
+    await signedInCounter(tester, planSales: true);
+    expect(_well('بيع خطة'), findsOneWidget);
+  });
+
+  testWidgets('an order of several plates says how many on the cashier\'s card',
+      (WidgetTester tester) async {
+    await signedInCounter(
+      tester,
+      orders: <UnpaidOrder>[
+        UnpaidOrder(
+          id: 'id-9',
+          number: 9,
+          total: const Money(9500),
+          // The live counter runs on the real clock.
+          createdAt: DateTime.now().subtract(const Duration(minutes: 1)),
+          dueAt: DateTime.now().add(const Duration(minutes: 40)),
+          title: 'سلمون مشوي + ستيك مدخن',
+          plateCount: 2,
+        ),
+        UnpaidOrder(
+          id: 'id-10',
+          number: 10,
+          total: const Money(4900),
+          createdAt: DateTime.now().subtract(const Duration(minutes: 1)),
+          dueAt: DateTime.now().add(const Duration(minutes: 40)),
+          title: 'صحن موزون',
+        ),
+      ],
+    );
+    expect(find.text('طبقان'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey<String>('counter.plates.10')),
+      findsNothing,
+      reason: 'one plate needs no count',
+    );
+  });
+
   testWidgets('signed out, the counter shows sign-in and never the list',
       (WidgetTester tester) async {
     await tester.binding.setSurfaceSize(const Size(1180, 820));
@@ -271,6 +344,48 @@ void main() {
     expect(feed.out.hasListener, isFalse);
     expect(find.byType(CounterScreen), findsNothing);
   });
+}
+
+final class _SignedIn implements StaffAuth {
+  @override
+  Future<StaffAccess> current() async => const StaffSignedIn();
+
+  @override
+  Future<(StaffAccess?, StaffSignInFailure?)> signIn({
+    required String email,
+    required String password,
+  }) async =>
+      (const StaffSignedIn(), null);
+
+  @override
+  Future<void> signOut() async {}
+}
+
+final class _NoPlans implements PlanDesk {
+  @override
+  Future<PlanSaleResult> sell({
+    required String phone,
+    required String planCode,
+    required String idempotencyKey,
+  }) async =>
+      PlanSaleResult.sold;
+}
+
+final class _NoOffers implements OffersGateway {
+  @override
+  Future<OffersSnapshot?> load() async => null;
+
+  @override
+  Future<CouponCheck?> checkCoupon(String code) async => null;
+
+  @override
+  Future<bool> pause() async => false;
+
+  @override
+  Future<bool> resume() async => false;
+
+  @override
+  Future<Referral?> referral() async => null;
 }
 
 final class _SignedOut implements StaffAuth {

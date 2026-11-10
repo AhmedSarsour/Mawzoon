@@ -1,4 +1,5 @@
 import '../../../core/pricing/money.dart';
+import '../../../core/pricing/offer_discount.dart';
 
 /// Where a guest's order stands, in the words the guest cares about.
 ///
@@ -39,6 +40,18 @@ enum CancelReason {
   expired,
 }
 
+/// One plate on an order, as the receipt lists it.
+final class TrackedPlate {
+  /// Creates a plate line.
+  const TrackedPlate({required this.title, required this.price});
+
+  /// The plate, as the kitchen reads it.
+  final String title;
+
+  /// What the plate costs before any discount (`order_items.price_minor_units`).
+  final Money price;
+}
+
 /// One order as its owner sees it. Read from the `orders` row.
 final class TrackedOrder {
   /// Creates the view.
@@ -51,6 +64,10 @@ final class TrackedOrder {
     this.cancelReason,
     this.title = '',
     this.isDelivery = false,
+    this.discount = Money.zero,
+    this.discountSource = DiscountSource.none,
+    this.plates = const <TrackedPlate>[],
+    this.discountPlates = 0,
   });
 
   /// The server's id.
@@ -77,6 +94,19 @@ final class TrackedOrder {
   /// Whether it goes out for delivery.
   final bool isDelivery;
 
+  /// What the server took off; already inside [total].
+  final Money discount;
+
+  /// What gave [discount].
+  final DiscountSource discountSource;
+
+  /// Every plate on the order. Empty until the items are read; [title] is then
+  /// all there is to show.
+  final List<TrackedPlate> plates;
+
+  /// Prepaid plates the order spent; 0 unless [discountSource] is credit.
+  final int discountPlates;
+
   /// `M-<number>`.
   String get code => 'M-$number';
 
@@ -91,6 +121,10 @@ final class TrackedOrder {
         cancelReason: reason ?? cancelReason,
         title: title,
         isDelivery: isDelivery,
+        discount: discount,
+        discountSource: discountSource,
+        plates: plates,
+        discountPlates: discountPlates,
       );
 }
 

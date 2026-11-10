@@ -55,11 +55,12 @@ void main() {
 
     // A steady evening on the basmati.
     const OrderDraft order = OrderDraft(
-      selection: PlateSelection(
+      plates: <PlateSelection>[PlateSelection(
         protein: MawzoonCatalog.marinatedThighs,
         carb: MawzoonCatalog.steamedBasmati,
         fiber: MawzoonCatalog.charredGardenVeggies,
       ),
+      ],
       mode: FulfilmentMode.pickup,
       payment: PaymentMethod.counter,
     );

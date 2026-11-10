@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mawzoon/core/menu/mawzoon_catalog.dart';
 import 'package:mawzoon/core/pricing/money.dart';
+import 'package:mawzoon/core/pricing/offer_discount.dart';
 import 'package:mawzoon/features/cart_checkout/domain/order_draft.dart';
 import 'package:mawzoon/features/cart_checkout/domain/order_placement.dart';
 import 'package:mawzoon/features/cart_checkout/presentation/order_gateway_scope.dart';
@@ -361,6 +362,103 @@ void main() {
       expect(find.byType(OrderStatusScreen), findsNothing);
     });
   });
+
+  group('several plates', () {
+    TrackedOrder two(OrderStage stage) => TrackedOrder(
+          id: 'o-2',
+          number: 142,
+          stage: stage,
+          total: const Money(1400),
+          dueAt: _due,
+          discount: const Money(9800),
+          discountSource: DiscountSource.credit,
+          discountPlates: 2,
+          plates: const <TrackedPlate>[
+            TrackedPlate(title: 'سلمون مشوي', price: Money(5500)),
+            TrackedPlate(title: 'ستيك مدخن', price: Money(5700)),
+          ],
+        );
+
+    testWidgets('the receipt lists every plate and names the plan plates',
+        (WidgetTester tester) async {
+      await _phone(tester);
+      await tester.pumpWidget(
+        _app(
+          OrderStatusScreen(
+            orderId: 'o-2',
+            initial: two(OrderStage.awaitingPayment),
+          ),
+        ),
+      );
+      expect(find.text('سلمون مشوي'), findsOneWidget);
+      expect(find.text('ستيك مدخن'), findsOneWidget);
+      expect(find.text('55.00 ₪'), findsOneWidget);
+      expect(find.text('57.00 ₪'), findsOneWidget);
+      expect(find.text('من خطتك: طبقان'), findsOneWidget);
+      expect(find.text('-98.00 ₪'), findsOneWidget);
+    });
+
+    testWidgets('the tracker lists them too, and speaks of plates',
+        (WidgetTester tester) async {
+      await _phone(tester);
+      await tester.pumpWidget(
+        _app(
+          OrderStatusScreen(
+            orderId: 'o-2',
+            initial: two(OrderStage.making),
+          ),
+        ),
+      );
+      expect(find.byKey(const ValueKey<String>('order.plates')), findsOneWidget);
+      expect(find.text('سلمون مشوي'), findsOneWidget);
+      expect(find.text('ستيك مدخن'), findsOneWidget);
+      expect(find.text('نحضّر طبقيك الآن'), findsOneWidget);
+    });
+
+    testWidgets('a bundle order is named Duo, or Family from four plates',
+        (WidgetTester tester) async {
+      await _phone(tester);
+      TrackedOrder bundle(int plates) => TrackedOrder(
+            id: 'o-3',
+            number: 9,
+            stage: OrderStage.making,
+            total: const Money(9500),
+            discount: const Money(900),
+            discountSource: DiscountSource.bundle,
+            plates: <TrackedPlate>[
+              for (int i = 0; i < plates; i++)
+                const TrackedPlate(title: 'دجاج', price: Money(4900)),
+            ],
+          );
+      await tester.pumpWidget(
+        _app(OrderStatusScreen(orderId: 'o-3', initial: bundle(2))),
+      );
+      expect(find.text('سعر الطبقين'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(
+        _app(OrderStatusScreen(orderId: 'o-4', initial: bundle(4))),
+      );
+      await tester.pump();
+      expect(find.text('سعر العائلة'), findsOneWidget);
+    });
+
+    testWidgets('one plate keeps the old single box',
+        (WidgetTester tester) async {
+      await _phone(tester);
+      await tester.pumpWidget(
+        _app(
+          OrderStatusScreen(
+            orderId: 'o-1',
+            initial: _order(OrderStage.making),
+          ),
+        ),
+      );
+      expect(find.text('صحن موزون'), findsOneWidget);
+      expect(find.byKey(const ValueKey<String>('order.plates')), findsNothing);
+      expect(find.text('نحضّر صحنك الآن'), findsOneWidget);
+    });
+  });
+
 }
 
 final class _OneAnswer implements OrderGateway {

@@ -1,7 +1,10 @@
+import 'package:flutter/foundation.dart' show immutable;
+
 import '../../../core/localization/localized_text.dart';
 import '../../../core/nutrition/portion_scale.dart';
 import '../../cart_checkout/domain/delivery_address.dart';
 import '../../cart_checkout/domain/order_draft.dart';
+import '../../plate_builder/domain/plate_selection.dart';
 import 'kitchen_station.dart';
 
 /// How long a ticket has been on the line, expressed without alarm.
@@ -169,21 +172,59 @@ final class TicketPackaging extends TicketStatus {
   int get hashCode => (TicketPackaging).hashCode;
 }
 
-/// One order, as the line sees it.
+/// One plate on a ticket: what each station makes, and which stations are done.
+@immutable
+final class KitchenPlate {
+  /// Creates a plate.
+  const KitchenPlate({
+    required this.instructions,
+    required this.scale,
+    this.prepped = const <KitchenStation>{},
+  });
+
+  /// What each station has to make for this plate.
+  final Map<KitchenStation, StationInstruction> instructions;
+
+  /// The portion, which the line needs: an Athletic Load is a different weigh.
+  final PortionScale scale;
+
+  /// The stations finished on this plate.
+  final Set<KitchenStation> prepped;
+
+  /// Whether every station is finished on this plate.
+  bool get isPlated => prepped.length == KitchenStation.values.length;
+
+  /// This plate with [station] marked finished, or unmarked if it was.
+  KitchenPlate toggled(KitchenStation station) {
+    final Set<KitchenStation> next = <KitchenStation>{...prepped};
+    if (!next.remove(station)) next.add(station);
+    return KitchenPlate(instructions: instructions, scale: scale, prepped: next);
+  }
+
+  /// This plate with every station finished.
+  KitchenPlate get plated => KitchenPlate(
+        instructions: instructions,
+        scale: scale,
+        prepped: KitchenStation.values.toSet(),
+      );
+}
+
+/// One order, as the line sees it: one or more plates, each with its own three
+/// stations. The ticket is plated when every plate is.
 ///
 /// Immutable: every tap produces a new ticket, so a board can never render a
 /// status computed from a set of prepped stations that has since changed.
 final class KitchenTicket {
   /// Creates a ticket.
-  const KitchenTicket({
+  KitchenTicket({
     required this.code,
     required this.placedAt,
-    required this.instructions,
-    required this.scale,
+    required this.plates,
     required this.mode,
-    this.status = const TicketWaiting(),
+    this.packaged = false,
     this.note,
-  }) : assert(code.length > 0, 'a ticket needs a code');
+  })  : assert(code.isNotEmpty, 'a ticket needs a code'),
+        assert(plates.isNotEmpty, 'a ticket has at least one plate');
 
   /// Builds a ticket from a placed order.
   factory KitchenTicket.fromOrder(
@@ -192,21 +233,27 @@ final class KitchenTicket {
     required DateTime placedAt,
   }) {
     assert(
-      order.selection.isComplete,
+      order.plates.every((PlateSelection p) => p.isComplete),
       'an incomplete plate should never reach the line',
     );
     return KitchenTicket(
       code: code,
       placedAt: placedAt,
-      scale: order.selection.scale,
       mode: order.mode,
       note: order.note,
-      instructions: <KitchenStation, StationInstruction>{
-        for (final StationInstruction instruction in order.components.map(
-          (option) => StationInstruction.from(option, order.selection.scale),
-        ))
-          instruction.station: instruction,
-      },
+      plates: <KitchenPlate>[
+        for (final PlateSelection plate in order.plates)
+          KitchenPlate(
+            scale: plate.scale,
+            instructions: <KitchenStation, StationInstruction>{
+              for (final StationInstruction instruction
+                  in OrderDraft.componentsOf(plate).map(
+                (option) => StationInstruction.from(option, plate.scale),
+              ))
+                instruction.station: instruction,
+            },
+          ),
+      ],
     );
   }
 
@@ -216,20 +263,32 @@ final class KitchenTicket {
   /// When the order was placed.
   final DateTime placedAt;
 
-  /// What each station has to make.
-  final Map<KitchenStation, StationInstruction> instructions;
-
-  /// The portion, which the line needs: an Athletic Load is a different weigh.
-  final PortionScale scale;
+  /// Every plate, in the order the board numbers them.
+  final List<KitchenPlate> plates;
 
   /// Delivery or pickup, which sets how it leaves the pass.
   final FulfilmentMode mode;
 
-  /// Where the ticket is in its life.
-  final TicketStatus status;
+  /// Whether the ticket has left the line for packaging.
+  final bool packaged;
 
   /// Anything the guest asked for.
   final String? note;
+
+  /// Where the ticket is in its life. A station counts as finished for the
+  /// ticket only when every plate has it, so "waiting" means no station is done
+  /// on all plates yet, and it is plated exactly when every plate is. With one
+  /// plate this is that plate's own status.
+  TicketStatus get status => TicketStatus.from(
+        prepped: <KitchenStation>{
+          for (final KitchenStation s in KitchenStation.values)
+            if (plates.every((KitchenPlate p) => p.prepped.contains(s))) s,
+        },
+        packaged: packaged,
+      );
+
+  /// How many plates are fully done.
+  int get platesDone => plates.where((KitchenPlate p) => p.isPlated).length;
 
   /// How long this ticket has been on the line at [now].
   Duration ageAt(DateTime now) => now.difference(placedAt);
@@ -237,42 +296,48 @@ final class KitchenTicket {
   /// The urgency band at [now].
   TicketUrgency urgencyAt(DateTime now) => TicketUrgency.forAge(ageAt(now));
 
-  /// Whether [station] is finished.
-  bool isPrepped(KitchenStation station) => status.prepped.contains(station);
+  /// Whether [station] is finished on plate [plate].
+  bool isPrepped(KitchenStation station, {int plate = 0}) =>
+      plates[plate].prepped.contains(station);
 
-  /// The instruction for [station].
-  StationInstruction? instructionFor(KitchenStation station) =>
-      instructions[station];
+  /// The instruction for [station] on plate [plate].
+  StationInstruction? instructionFor(KitchenStation station, {int plate = 0}) =>
+      plates[plate].instructions[station];
 
-  /// Marks [station] finished, or unmarks it if it already was.
+  /// Marks [station] finished on plate [plate], or unmarks it if it already was.
   ///
   /// Reversible on purpose. A cook who taps the wrong station on a busy line
   /// should be able to undo it in one tap, not call a manager.
-  KitchenTicket toggle(KitchenStation station) {
-    if (status.isArchived) return this;
-    final Set<KitchenStation> next = <KitchenStation>{...status.prepped};
-    if (!next.remove(station)) next.add(station);
+  KitchenTicket toggle(KitchenStation station, {int plate = 0}) {
+    if (packaged) return this;
     return copyWith(
-      status: TicketStatus.from(prepped: next, packaged: false),
+      plates: <KitchenPlate>[
+        for (int i = 0; i < plates.length; i++)
+          i == plate ? plates[i].toggled(station) : plates[i],
+      ],
     );
   }
 
   /// Moves the ticket into the packaging queue.
   KitchenTicket archive() => copyWith(
-        status: TicketStatus.from(
-          prepped: KitchenStation.values.toSet(),
-          packaged: true,
-        ),
+        plates: <KitchenPlate>[
+          for (final KitchenPlate p in plates) p.plated,
+        ],
+        packaged: true,
       );
 
   /// Returns a copy with the given fields replaced.
-  KitchenTicket copyWith({TicketStatus? status, String? note}) => KitchenTicket(
+  KitchenTicket copyWith({
+    List<KitchenPlate>? plates,
+    bool? packaged,
+    String? note,
+  }) =>
+      KitchenTicket(
         code: code,
         placedAt: placedAt,
-        instructions: instructions,
-        scale: scale,
+        plates: plates ?? this.plates,
         mode: mode,
-        status: status ?? this.status,
+        packaged: packaged ?? this.packaged,
         note: note ?? this.note,
       );
 
@@ -285,8 +350,21 @@ final class KitchenTicket {
       other is KitchenTicket &&
           other.code == code &&
           other.placedAt == placedAt &&
-          other.status == status;
+          other.packaged == packaged &&
+          other.plates.length == plates.length &&
+          Iterable<int>.generate(plates.length).every(
+            (int i) =>
+                other.plates[i].prepped.length == plates[i].prepped.length &&
+                other.plates[i].prepped.containsAll(plates[i].prepped),
+          );
 
   @override
-  int get hashCode => Object.hash(code, placedAt, status);
+  int get hashCode => Object.hash(
+        code,
+        placedAt,
+        packaged,
+        Object.hashAll(
+          plates.map((KitchenPlate p) => p.prepped.length),
+        ),
+      );
 }

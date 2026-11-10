@@ -460,11 +460,12 @@ void main() {
   group('checkout', () {
     test('a plate holding a sold-out component cannot be placed', () {
       const OrderDraft draft = OrderDraft(
-        selection: PlateSelection(
+        plates: <PlateSelection>[PlateSelection(
           protein: chicken,
           carb: MawzoonCatalog.steamedBasmati,
           fiber: MawzoonCatalog.charredGardenVeggies,
         ),
+        ],
         mode: FulfilmentMode.pickup,
         payment: PaymentMethod.counter,
       );

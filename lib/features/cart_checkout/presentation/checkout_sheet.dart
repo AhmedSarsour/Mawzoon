@@ -5,7 +5,9 @@ import '../../../core/config/launch_switches.dart';
 import '../../../core/localization/localized_text.dart';
 import '../../../ui_primitives/menu/menu_scope.dart';
 import '../../../core/menu/ingredient_option.dart';
+import '../../../core/nutrition/portion_scale.dart';
 import '../../../core/pricing/money.dart';
+import '../../../core/pricing/offer_discount.dart';
 import '../../../ui_primitives/controls/macro_capsule.dart';
 import '../../../ui_primitives/controls/mawzoon_input_decoration.dart';
 import '../../../ui_primitives/interaction/haptics.dart';
@@ -13,7 +15,16 @@ import '../../../ui_primitives/motion/motion.dart';
 import '../../../ui_primitives/text/mawzoon_text.dart';
 import '../../../services/idempotency_key.dart';
 import '../../../ui_primitives/theme/theme_context.dart';
+import '../../offers/application/offers_controller.dart';
+import '../../offers/domain/offer_copy.dart';
+import '../../offers/domain/offer_rules.dart';
+import '../../offers/domain/offers.dart';
+import '../../offers/presentation/offers_scope.dart';
+import '../../offers/presentation/phone_verify_sheet.dart';
+import '../../curated_menu/domain/signature_match.dart';
+import '../../curated_menu/domain/signature_plate.dart';
 import '../../plate_builder/domain/plate_selection.dart';
+import '../../premium_home/presentation/real_plate.dart';
 import '../domain/delivery_address.dart';
 import '../domain/guest_phone.dart';
 import '../domain/order_draft.dart';
@@ -24,10 +35,23 @@ import 'order_gateway_scope.dart';
 /// What the checkout ended with.
 final class CheckoutResult {
   /// Creates a result.
-  const CheckoutResult({required this.draft, this.placed, this.openOrderId});
+  const CheckoutResult({
+    required this.draft,
+    this.placed,
+    this.openOrderId,
+    this.addPlate = false,
+    this.emptied = false,
+  });
 
   /// The order as the guest confirmed it.
   final OrderDraft draft;
+
+  /// The guest tapped "add a plate": nothing was placed, [draft] holds the
+  /// plates so far, and the builder opens for the next one.
+  final bool addPlate;
+
+  /// The guest removed the last plate: nothing is left to order.
+  final bool emptied;
 
   /// The kitchen's answer, or null when no [OrderGatewayScope] was present
   /// (a test or preview confirming locally).
@@ -38,19 +62,21 @@ final class CheckoutResult {
   final String? openOrderId;
 }
 
-/// Opens the checkout sheet for [selection] and returns the placed order.
+/// Opens the checkout sheet for [plates] and returns the placed order.
 ///
 /// Returns `null` if the guest dismissed it. With an [OrderGatewayScope] above
 /// it, the sheet only closes once the kitchen has the order.
 ///
 /// [phone] is the guest's remembered mobile, if any: delivery then needs no
-/// typing at all.
+/// typing at all. [allowAddPlate] is off on a shared kiosk, which sells one
+/// plate at a time.
 Future<CheckoutResult?> showCheckoutSheet(
   BuildContext context, {
-  required PlateSelection selection,
+  required List<PlateSelection> plates,
   String? phone,
   bool offerDelivery = LaunchSwitches.delivery,
   bool offerCard = LaunchSwitches.cardPayment,
+  bool allowAddPlate = true,
 }) {
   return showModalBottomSheet<CheckoutResult>(
     context: context,
@@ -61,10 +87,11 @@ Future<CheckoutResult?> showCheckoutSheet(
     builder: (BuildContext context) => Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: CheckoutSheet(
-        selection: selection,
+        plates: plates,
         phone: phone,
         offerDelivery: offerDelivery,
         offerCard: offerCard,
+        allowAddPlate: allowAddPlate,
       ),
     ),
   );
@@ -85,15 +112,19 @@ Future<CheckoutResult?> showCheckoutSheet(
 class CheckoutSheet extends StatefulWidget {
   /// Creates the sheet.
   const CheckoutSheet({
-    required this.selection,
+    required this.plates,
     this.phone,
     this.offerDelivery = LaunchSwitches.delivery,
     this.offerCard = LaunchSwitches.cardPayment,
+    this.allowAddPlate = true,
     super.key,
   });
 
-  /// The plate being ordered.
-  final PlateSelection selection;
+  /// The plates being ordered, in cart order.
+  final List<PlateSelection> plates;
+
+  /// Whether "add a plate" is offered. Off for the kiosk.
+  final bool allowAddPlate;
 
   /// The guest's remembered mobile (normalised), or null the first time.
   final String? phone;
@@ -110,7 +141,7 @@ class CheckoutSheet extends StatefulWidget {
 
 class _CheckoutSheetState extends State<CheckoutSheet> {
   late OrderDraft _draft = OrderDraft(
-    selection: widget.selection,
+    plates: widget.plates,
     mode:
         widget.offerDelivery ? FulfilmentMode.delivery : FulfilmentMode.pickup,
     // Preselected. A checkout that opens with nothing chosen has quietly made
@@ -123,6 +154,11 @@ class _CheckoutSheetState extends State<CheckoutSheet> {
   );
 
   bool _placing = false;
+
+  /// Once the cart has held 2 plates it stays a list, so taking plates out
+  /// one by one ends at an empty cart (back to the builder), never at a
+  /// single-plate card with nothing to remove.
+  late final bool _cartMode = widget.plates.length > 1;
 
   /// A remembered phone reads as one line until the guest asks to change it.
   late bool _editingPhone = widget.phone == null;
@@ -142,10 +178,102 @@ class _CheckoutSheetState extends State<CheckoutSheet> {
   /// Shown on a still-live button: try again.
   LocalizedText? _retryNotice;
 
+  // Coupon (O4). The terms are the server's answer to `check_coupon`; the
+  // total shown is a preview and the server re-prices on placing.
+  final TextEditingController _couponText = TextEditingController();
+  bool _couponOpen = false;
+  bool _checkingCoupon = false;
+  CouponTerms? _couponTerms;
+  LocalizedText? _couponNote;
+  bool _couponNoteIsError = false;
+  bool _askedOffers = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // One quiet retry if the offers never loaded; the sheet works without them.
+    final OffersController? offers = OffersScope.peek(context)?.controller;
+    if (!_askedOffers && offers != null && offers.snapshot == null) {
+      _askedOffers = true;
+      offers.load();
+    }
+  }
+
   @override
   void dispose() {
     _phoneText.dispose();
+    _couponText.dispose();
     super.dispose();
+  }
+
+  /// Checks the typed code. A phone proof comes first when the account has
+  /// none; skipping it just leaves the order at full price.
+  Future<void> _applyCoupon() async {
+    final String code = _couponText.text.trim().toUpperCase();
+    final OffersScope? scope = OffersScope.peek(context);
+    if (code.isEmpty || scope == null || _checkingCoupon) return;
+    setState(() {
+      _checkingCoupon = true;
+      _couponNote = null;
+    });
+    final OffersController offers = scope.controller;
+    CouponCheck? check;
+    if (offers.snapshot?.phoneVerified == false) {
+      check = const CouponRefused(CouponRefusal.phoneUnverified);
+    } else {
+      check = await offers.checkCoupon(code);
+    }
+    if (!mounted) return;
+    if (check is CouponRefused &&
+        check.reason == CouponRefusal.phoneUnverified &&
+        scope.verifier != null) {
+      final String? phone = await showPhoneVerifySheet(
+        context,
+        verifier: scope.verifier!,
+        reason: const LocalizedText(
+          ar: 'نؤكد رقمك مرة واحدة حتى لا يُستخدم الكوبون مرتين',
+          en: "We confirm your number once so a coupon can't be used twice",
+        ),
+      );
+      if (!mounted) return;
+      if (phone == null) {
+        setState(() => _checkingCoupon = false);
+        return;
+      }
+      await offers.load();
+      check = await offers.checkCoupon(code);
+      if (!mounted) return;
+    }
+    setState(() {
+      _checkingCoupon = false;
+      switch (check) {
+        case CouponAccepted(:final CouponTerms terms):
+          _couponTerms = terms;
+          _couponNote = null;
+        case CouponRefused(:final CouponRefusal reason):
+          _couponTerms = null;
+          _couponNote = couponRefusalText(reason);
+          _couponNoteIsError = true;
+        case null:
+          // Unreachable: the order goes ahead at full price.
+          _couponTerms = null;
+          _couponNote = const LocalizedText(
+            ar: 'تعذّر التحقق من الكوبون الآن. يمكنك الطلب بالسعر الكامل',
+            en: "Couldn't check the coupon now. You can order at full price",
+          );
+          _couponNoteIsError = true;
+      }
+    });
+    _update(_draft.withCoupon(_couponTerms == null ? null : code));
+  }
+
+  void _removeCoupon() {
+    _couponText.clear();
+    setState(() {
+      _couponTerms = null;
+      _couponNote = null;
+    });
+    _update(_draft.withCoupon(null));
   }
 
   /// Typing is not a choice: no haptic per keystroke.
@@ -163,6 +291,31 @@ class _CheckoutSheetState extends State<CheckoutSheet> {
       _retryNotice = null;
       if (!_outcomeUnknown) _idempotencyKey = newIdempotencyKey();
     });
+  }
+
+  /// Takes plate [index] out. The last one leaving closes the sheet.
+  void _removePlate(int index) {
+    final OrderDraft? next = _draft.withoutPlate(index);
+    if (next == null) {
+      MawzoonHaptics.selection();
+      Navigator.of(context).pop(CheckoutResult(draft: _draft, emptied: true));
+      return;
+    }
+    _update(next);
+  }
+
+  /// Back to the builder for one more plate; the plates so far travel back.
+  void _addPlate() {
+    MawzoonHaptics.selection();
+    Navigator.of(context).pop(CheckoutResult(draft: _draft, addPlate: true));
+  }
+
+  /// A reward from the offers snapshot goes into the coupon field and is
+  /// checked like a typed code: one tap.
+  Future<void> _useReward(String code) async {
+    _couponText.text = code;
+    setState(() => _couponOpen = true);
+    await _applyCoupon();
   }
 
   Future<void> _place() async {
@@ -205,6 +358,24 @@ class _CheckoutSheetState extends State<CheckoutSheet> {
         Navigator.of(context).pop(
           CheckoutResult(draft: _draft, openOrderId: openOrderId),
         );
+      case OrderRefused(
+          reason: RefusalReason.couponInvalid || RefusalReason.phoneUnverified,
+        ):
+        // The server said no to the coupon, not to the order: drop the coupon,
+        // say why, and leave the button live at the full price.
+        setState(() {
+          _placing = false;
+          _outcomeUnknown = false;
+          _couponTerms = null;
+          _couponOpen = true;
+          _couponNote = couponRefusalText(
+            outcome.reason == RefusalReason.phoneUnverified
+                ? CouponRefusal.phoneUnverified
+                : outcome.couponRefusal ?? CouponRefusal.other,
+          );
+          _couponNoteIsError = true;
+        });
+        _update(_draft.withCoupon(null), haptic: false);
       case OrderRefused():
         if (outcome.reason == RefusalReason.soldOut ||
             outcome.reason == RefusalReason.menuChanged) {
@@ -227,6 +398,21 @@ class _CheckoutSheetState extends State<CheckoutSheet> {
   @override
   Widget build(BuildContext context) {
     final AppLanguage language = context.appLanguage;
+    final OffersSnapshot? offers = OffersScope.maybeOf(context)?.controller
+        .snapshot;
+    final OrderPreview preview = previewOrder(
+      _draft,
+      offers: offers,
+      coupon: _couponTerms,
+    );
+    final int maxPlates = offers?.maxPlates ?? OrderDraft.defaultMaxPlates;
+    final bool canAdd =
+        widget.allowAddPlate && _draft.plates.length < maxPlates;
+    final OfferReward? reward = _draft.couponCode == null &&
+            offers != null &&
+            offers.rewards.isNotEmpty
+        ? offers.rewards.first
+        : null;
 
     return Padding(
       padding: EdgeInsetsDirectional.symmetric(
@@ -255,7 +441,21 @@ class _CheckoutSheetState extends State<CheckoutSheet> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
                     children: <Widget>[
-                      _PlateSummary(draft: _draft),
+                      if (_cartMode)
+                        _CartList(
+                          plates: _draft.plates,
+                          onRemove: _removePlate,
+                        )
+                      else
+                        _PlateSummary(draft: _draft),
+                      if (widget.allowAddPlate)
+                        _AddPlateRow(
+                          canAdd: canAdd,
+                          maxPlates: maxPlates,
+                          count: _draft.plates.length,
+                          bundles: offers?.bundles,
+                          onAdd: _addPlate,
+                        ),
                       SizedBox(height: context.space.loose),
                       if (widget.offerDelivery) ...<Widget>[
                         const _SectionLabel(
@@ -306,8 +506,47 @@ class _CheckoutSheetState extends State<CheckoutSheet> {
                         onChanged: (PaymentMethod method) =>
                             _update(_draft.copyWith(payment: method)),
                       ),
+                      // Offers never block ordering: no answer from the server
+                      // means no offer UI, and the guest pays the full price.
+                      if (offers != null) ...<Widget>[
+                        SizedBox(height: context.space.loose),
+                        if (reward != null)
+                          _RewardChip(
+                            reward: reward,
+                            now: OffersScope.maybeOf(context)
+                                ?.controller
+                                .serverNow,
+                            onUse: () => _useReward(reward.code),
+                          ),
+                        _CouponSection(
+                          open: _couponOpen,
+                          controller: _couponText,
+                          checking: _checkingCoupon,
+                          applied: _draft.couponCode,
+                          terms: _couponTerms,
+                          note: _couponNote,
+                          noteIsError: _couponNoteIsError,
+                          outbid: _draft.couponCode != null &&
+                              preview.discount.source !=
+                                  DiscountSource.coupon,
+                          onOpen: () => setState(() => _couponOpen = true),
+                          onApply: _applyCoupon,
+                          onRemove: _removeCoupon,
+                        ),
+                        if (offers.credits > 0)
+                          _CreditToggle(
+                            plates: _draft.plates.length,
+                            using: _draft.useCredit,
+                            onChanged: (bool use) =>
+                                _update(_draft.withCredit(use: use)),
+                          ),
+                      ],
                       SizedBox(height: context.space.loose),
-                      _PriceLines(breakdown: _draft.price),
+                      _PriceLines(
+                        breakdown: _draft.price,
+                        preview: preview,
+                        plates: _draft.plates.length,
+                      ),
                       SizedBox(height: context.space.base),
                     ],
                   ),
@@ -315,6 +554,7 @@ class _CheckoutSheetState extends State<CheckoutSheet> {
               ),
               _ConfirmBar(
                 draft: _draft,
+                total: preview.total,
                 placing: _placing,
                 refusal: _refusal,
                 retryNotice: _retryNotice,
@@ -429,6 +669,289 @@ class _PlateSummary extends StatelessWidget {
               ),
             ),
         ],
+      ),
+    );
+  }
+}
+
+/// Several plates as rows: a picture, the name, its own price, and a remove
+/// button the size of a thumb. Removing is one tap, no confirmation: adding
+/// the plate back is one more.
+class _CartList extends StatelessWidget {
+  const _CartList({required this.plates, required this.onRemove});
+
+  final List<PlateSelection> plates;
+  final ValueChanged<int> onRemove;
+
+  @override
+  Widget build(BuildContext context) => Column(
+        key: const ValueKey<String>('cart.list'),
+        children: <Widget>[
+          for (int i = 0; i < plates.length; i++)
+            Padding(
+              padding: EdgeInsetsDirectional.only(
+                bottom: i == plates.length - 1 ? 0 : context.space.snug,
+              ),
+              child: _CartRow(
+                index: i,
+                plate: plates[i],
+                onRemove: () => onRemove(i),
+              ),
+            ),
+        ],
+      );
+}
+
+class _CartRow extends StatelessWidget {
+  const _CartRow({
+    required this.index,
+    required this.plate,
+    required this.onRemove,
+  });
+
+  final int index;
+  final PlateSelection plate;
+  final VoidCallback onRemove;
+
+  /// The picture's width.
+  static const double thumb = 64;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppLanguage language = context.appLanguage;
+    final bool ar = language == AppLanguage.arabic;
+    final SignaturePlate? signature = signaturePlateFor(plate);
+    final String name = signature?.name.resolve(language) ??
+        plate.protein?.name.resolve(language) ??
+        '';
+    final Money surcharge = Money(plate.surchargeMinorUnits);
+    final String note = <String>[
+      if (!surcharge.isZero)
+        ar
+            ? 'الإضافات تزيد ${surcharge.format(language)}'
+            : 'Upgrades add ${surcharge.format(language)}',
+      if (plate.scale == PortionScale.athleticLoad)
+        plate.scale.label.resolve(language),
+    ].join(' · ');
+    return Container(
+      key: ValueKey<String>('cart.row.$index'),
+      padding: EdgeInsetsDirectional.symmetric(
+        horizontal: context.space.snug,
+        vertical: context.space.tight,
+      ),
+      decoration: BoxDecoration(
+        color: context.colors.structure,
+        borderRadius: context.space.surfaceRadius,
+        border: Border.all(color: context.colors.hairline),
+      ),
+      child: Row(
+        children: <Widget>[
+          ExcludeSemantics(
+            child: SizedBox(
+              width: thumb,
+              height: thumb * RealPlate.aspect,
+              child: RealPlate(selection: plate, width: thumb, animate: false),
+            ),
+          ),
+          SizedBox(width: context.space.snug),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                MawzoonText(
+                  name,
+                  style: context.type.capsuleLabel,
+                  color: context.colors.ink,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                MawzoonText(
+                  note.isEmpty ? componentsLine(plate, language) : note,
+                  style: context.type.caption,
+                  color: context.colors.inkSoft,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            ),
+          ),
+          SizedBox(width: context.space.snug),
+          Directionality(
+            textDirection: TextDirection.ltr,
+            child: Text(
+              PriceBreakdown.plateOnly(plate).format(language),
+              style: context.type.macroUnit.copyWith(color: context.colors.ink),
+            ),
+          ),
+          TactileFeedbackWell(
+            onPressed: onRemove,
+            semanticLabel: ar ? 'احذف $name' : 'Remove $name',
+            child: SizedBox(
+              width: context.space.thumbTarget,
+              height: context.space.thumbTarget,
+              child: Icon(
+                Icons.close_rounded,
+                size: 20,
+                color: context.colors.inkSoft,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// "+ add a plate", and under it, once, what a bigger order would cost.
+/// Von Restorff would put it in a box; Hick's law says one quiet link: the
+/// guest who wanted one plate shouldn't feel sold to.
+class _AddPlateRow extends StatelessWidget {
+  const _AddPlateRow({
+    required this.canAdd,
+    required this.maxPlates,
+    required this.count,
+    required this.bundles,
+    required this.onAdd,
+  });
+
+  final bool canAdd;
+  final int maxPlates;
+  final int count;
+  final BundlePrices? bundles;
+  final VoidCallback onAdd;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppLanguage language = context.appLanguage;
+    final bool ar = language == AppLanguage.arabic;
+    final String? hint = canAdd ? bundleHint(count, bundles, language) : null;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        if (canAdd)
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: TactileFeedbackWell(
+              onPressed: onAdd,
+              semanticLabel: ar ? 'أضف طبقًا' : 'Add a plate',
+              child: ConstrainedBox(
+                constraints:
+                    BoxConstraints(minHeight: context.space.thumbTarget),
+                child: Center(
+                  widthFactor: 1,
+                  child: MawzoonText(
+                    ar ? '+ أضف طبقًا' : '+ Add a plate',
+                    key: const ValueKey<String>('cart.add'),
+                    style: context.type.capsuleLabel,
+                    color: context.colors.ember,
+                  ),
+                ),
+              ),
+            ),
+          )
+        else
+          Padding(
+            padding: EdgeInsetsDirectional.only(top: context.space.snug),
+            child: MawzoonText(
+              ar
+                  ? 'الحد الأقصى ${platesCounted(maxPlates, language)} في الطلب'
+                  : 'Up to ${platesCounted(maxPlates, language)} per order',
+              style: context.type.caption,
+              color: context.colors.inkFaint,
+            ),
+          ),
+        if (hint != null)
+          MawzoonText(
+            hint,
+            key: const ValueKey<String>('cart.hint'),
+            style: context.type.caption,
+            color: context.colors.inkSoft,
+          ),
+      ],
+    );
+  }
+}
+
+/// A referral reward waiting to be spent: one tap puts it in the coupon field.
+class _RewardChip extends StatelessWidget {
+  const _RewardChip({
+    required this.reward,
+    required this.now,
+    required this.onUse,
+  });
+
+  final OfferReward reward;
+
+  /// The server's time now, for "ends in N days". Null: no countdown shown.
+  final DateTime? now;
+  final VoidCallback onUse;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppLanguage language = context.appLanguage;
+    final bool ar = language == AppLanguage.arabic;
+    final String worth = ar
+        ? 'خصم ${ltr(shekels(reward.value, language))}'
+        : '${shekels(reward.value, language)} off';
+    final DateTime? ends = reward.endsAt;
+    final DateTime? at = now;
+    String? left;
+    if (ends != null && at != null) {
+      final int days = (ends.difference(at).inHours / 24).ceil().clamp(1, 9999);
+      left = ar
+          ? 'تنتهي بعد ${daysCounted(days, language)}'
+          : 'Ends in ${daysCounted(days, language)}';
+    }
+    return Padding(
+      padding: EdgeInsetsDirectional.only(bottom: context.space.snug),
+      child: TactileFeedbackWell(
+        onPressed: onUse,
+        semanticLabel: ar ? 'استخدم مكافأتك: $worth' : 'Use your reward: $worth',
+        child: Container(
+          key: const ValueKey<String>('reward.chip'),
+          constraints: BoxConstraints(minHeight: context.space.thumbTarget),
+          padding: EdgeInsetsDirectional.symmetric(
+            horizontal: context.space.base,
+            vertical: context.space.snug,
+          ),
+          decoration: BoxDecoration(
+            borderRadius: context.space.surfaceRadius,
+            border: Border.all(color: context.colors.carb),
+          ),
+          child: Row(
+            children: <Widget>[
+              Icon(
+                Icons.card_giftcard_rounded,
+                size: 20,
+                color: context.colors.carb,
+              ),
+              SizedBox(width: context.space.snug),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    MawzoonText(
+                      worth,
+                      style: context.type.capsuleLabel,
+                      color: context.colors.carb,
+                    ),
+                    if (left != null)
+                      MawzoonText(
+                        left,
+                        style: context.type.caption,
+                        color: context.colors.inkSoft,
+                      ),
+                  ],
+                ),
+              ),
+              MawzoonText(
+                ar ? 'استخدمه' : 'Use it',
+                style: context.type.capsuleLabel,
+                color: context.colors.ember,
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -828,20 +1351,47 @@ class _Choice extends StatelessWidget {
 }
 
 class _PriceLines extends StatelessWidget {
-  const _PriceLines({required this.breakdown});
+  const _PriceLines({
+    required this.breakdown,
+    required this.preview,
+    required this.plates,
+  });
 
   final PriceBreakdown breakdown;
+
+  /// How many plates are in the order: it names Duo or Family.
+  final int plates;
+
+  /// The discount and the VAT on the discounted total.
+  final OrderPreview preview;
 
   @override
   Widget build(BuildContext context) {
     final AppLanguage language = context.appLanguage;
-    final (LocalizedText, Money)? vat = breakdown.includedTaxNote;
+    final (LocalizedText, Money)? vatNote = breakdown.includedTaxNote;
+    final bool discounted = !preview.discount.amount.isZero;
     return Column(
       children: <Widget>[
-        for (final (LocalizedText label, Money amount) in <(
+        for (final (LocalizedText label, Money amount, bool good) in <(
           LocalizedText,
-          Money
-        )>[...breakdown.lines(), if (vat != null) vat])
+          Money,
+          bool
+        )>[
+          for (final (LocalizedText l, Money a) in breakdown.lines())
+            (l, a, false),
+          if (discounted)
+            (
+              discountLabel(
+                preview.discount.source,
+                plates: plates,
+                creditPlates: preview.discount.creditPlates,
+              ),
+              Money(-preview.discount.amount.minorUnits),
+              true,
+            ),
+          // VAT sits inside the total, so it follows the discounted amount.
+          if (vatNote != null) (vatNote.$1, preview.tax, false),
+        ])
           Padding(
             padding: EdgeInsetsDirectional.only(bottom: context.space.tight),
             child: Row(
@@ -849,15 +1399,17 @@ class _PriceLines extends StatelessWidget {
                 MawzoonText(
                   label.resolve(language),
                   style: context.type.caption,
-                  color: context.colors.inkSoft,
+                  color: good ? context.colors.olive : context.colors.inkSoft,
                 ),
                 const Spacer(),
                 Directionality(
                   textDirection: TextDirection.ltr,
                   child: Text(
                     amount.format(language),
-                    style: context.type.macroUnit
-                        .copyWith(color: context.colors.inkSoft),
+                    style: context.type.macroUnit.copyWith(
+                      color:
+                          good ? context.colors.olive : context.colors.inkSoft,
+                    ),
                   ),
                 ),
               ],
@@ -868,10 +1420,242 @@ class _PriceLines extends StatelessWidget {
   }
 }
 
+/// "Got a coupon?" — a link until tapped, then a field. One discount per
+/// order: the server picks the best, and says so when the coupon loses.
+class _CouponSection extends StatelessWidget {
+  const _CouponSection({
+    required this.open,
+    required this.controller,
+    required this.checking,
+    required this.applied,
+    required this.terms,
+    required this.note,
+    required this.noteIsError,
+    required this.outbid,
+    required this.onOpen,
+    required this.onApply,
+    required this.onRemove,
+  });
+
+  final bool open;
+  final TextEditingController controller;
+  final bool checking;
+  final String? applied;
+  final CouponTerms? terms;
+  final LocalizedText? note;
+  final bool noteIsError;
+  final bool outbid;
+  final VoidCallback onOpen;
+  final VoidCallback onApply;
+  final VoidCallback onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppLanguage language = context.appLanguage;
+    final bool ar = language == AppLanguage.arabic;
+    final CouponTerms? accepted = terms;
+    if (accepted != null && applied != null) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              Icon(Icons.sell_outlined, size: 18, color: context.colors.olive),
+              SizedBox(width: context.space.snug),
+              Directionality(
+                textDirection: TextDirection.ltr,
+                child: Text(
+                  applied!,
+                  style: context.type.capsuleLabel
+                      .copyWith(color: context.colors.ink),
+                ),
+              ),
+              SizedBox(width: context.space.snug),
+              Expanded(
+                child: MawzoonText(
+                  couponWorth(accepted, language),
+                  style: context.type.caption,
+                  color: context.colors.olive,
+                ),
+              ),
+              TactileFeedbackWell(
+                onPressed: onRemove,
+                semanticLabel: ar ? 'إزالة الكوبون' : 'Remove coupon',
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    minHeight: context.space.thumbTarget,
+                    minWidth: context.space.thumbTarget,
+                  ),
+                  child: Center(
+                    child: MawzoonText(
+                      ar ? 'إزالة' : 'Remove',
+                      style: context.type.capsuleLabel,
+                      color: context.colors.inkSoft,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          if (outbid)
+            MawzoonText(
+              ar
+                  ? 'خصم واحد لكل طلب، واخترنا لك الأوفر. لن يُستهلك الكوبون'
+                  : 'One discount per order, and we picked the better one. '
+                      'The coupon is not used up',
+              style: context.type.caption,
+              color: context.colors.inkSoft,
+            ),
+        ],
+      );
+    }
+    if (!open) {
+      return Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: TactileFeedbackWell(
+          onPressed: onOpen,
+          semanticLabel: ar ? 'عندك كوبون؟' : 'Have a coupon?',
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: context.space.thumbTarget),
+            child: Center(
+              widthFactor: 1,
+              child: MawzoonText(
+                ar ? 'عندك كوبون؟' : 'Have a coupon?',
+                style: context.type.capsuleLabel,
+                color: context.colors.ember,
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Row(
+          children: <Widget>[
+            Expanded(
+              child: Directionality(
+                textDirection: TextDirection.ltr,
+                child: TextField(
+                  key: const ValueKey<String>('coupon-field'),
+                  controller: controller,
+                  enabled: !checking,
+                  textCapitalization: TextCapitalization.characters,
+                  autocorrect: false,
+                  inputFormatters: <TextInputFormatter>[
+                    FilteringTextInputFormatter.allow(RegExp('[A-Za-z0-9_-]')),
+                    LengthLimitingTextInputFormatter(24),
+                  ],
+                  onSubmitted: (_) => onApply(),
+                  cursorColor: context.colors.ember,
+                  style: context.type.body.copyWith(
+                    color: context.colors.ink,
+                    fontWeight: FontWeight.w600,
+                  ),
+                  decoration: mawzoonInputDecoration(
+                    context,
+                    hint: ar ? 'اكتب الكوبون' : 'Coupon code',
+                  ),
+                ),
+              ),
+            ),
+            SizedBox(width: context.space.snug),
+            TactileFeedbackWell(
+              onPressed: checking ? null : onApply,
+              enabled: !checking,
+              semanticLabel: ar ? 'تطبيق الكوبون' : 'Apply coupon',
+              child: Container(
+                constraints: BoxConstraints(
+                  minHeight: context.space.thumbTarget,
+                  minWidth: 72,
+                ),
+                alignment: Alignment.center,
+                padding: EdgeInsetsDirectional.symmetric(
+                  horizontal: context.space.base,
+                ),
+                decoration: BoxDecoration(
+                  borderRadius: context.space.controlRadius,
+                  border: Border.all(color: context.colors.ember),
+                ),
+                child: checking
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : MawzoonText(
+                        ar ? 'طبّق' : 'Apply',
+                        style: context.type.capsuleLabel,
+                        color: context.colors.ember,
+                      ),
+              ),
+            ),
+          ],
+        ),
+        if (note != null)
+          Padding(
+            padding: EdgeInsetsDirectional.only(top: context.space.tight),
+            child: MawzoonText(
+              note!.resolve(language),
+              style: context.type.caption,
+              color: noteIsError ? context.colors.ember : context.colors.olive,
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// Lets a guest keep their plan's plates for later (or spend one now).
+class _CreditToggle extends StatelessWidget {
+  const _CreditToggle({
+    required this.plates,
+    required this.using,
+    required this.onChanged,
+  });
+
+  final int plates;
+  final bool using;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final bool ar = context.appLanguage == AppLanguage.arabic;
+    final bool many = plates > 1;
+    final String label = using
+        ? (many
+            ? (ar ? 'ادفع هذه الأطباق بدون خطتي' : "Pay for these, don't use my plan")
+            : (ar ? 'ادفع هذا الطبق بدون خطتي' : "Pay for this plate, don't use my plan"))
+        : (many
+            ? (ar ? 'استخدم أطباقًا من خطتي' : 'Use plates from my plan')
+            : (ar ? 'استخدم طبقًا من خطتي' : 'Use a plate from my plan'));
+    return Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: TactileFeedbackWell(
+        onPressed: () => onChanged(!using),
+        semanticLabel: label,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: context.space.thumbTarget),
+          child: Center(
+            widthFactor: 1,
+            child: MawzoonText(
+              label,
+              style: context.type.caption,
+              color: context.colors.inkSoft,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// The second tap.
 class _ConfirmBar extends StatelessWidget {
   const _ConfirmBar({
     required this.draft,
+    required this.total,
     required this.placing,
     required this.onPlace,
     required this.language,
@@ -880,6 +1664,9 @@ class _ConfirmBar extends StatelessWidget {
   });
 
   final OrderDraft draft;
+
+  /// The previewed total, discounts included. The receipt shows the server's.
+  final Money total;
   final bool placing;
   final VoidCallback onPlace;
   final AppLanguage language;
@@ -917,7 +1704,7 @@ class _ConfirmBar extends StatelessWidget {
               Directionality(
                 textDirection: TextDirection.ltr,
                 child: Text(
-                  draft.price.total.format(language),
+                  total.format(language),
                   style: context.type.sectionTitle
                       .copyWith(color: context.colors.ink),
                 ),

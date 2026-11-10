@@ -8,6 +8,9 @@ import 'features/cart_checkout/domain/order_placement.dart';
 import 'features/cart_checkout/presentation/order_gateway_scope.dart';
 import 'ui_primitives/menu/menu_scope.dart';
 import 'features/manager_suite/application/manager_suite_controller.dart';
+import 'features/offers/application/offers_controller.dart';
+import 'features/offers/domain/offers.dart';
+import 'features/offers/presentation/offers_scope.dart';
 import 'features/manager_suite/domain/inventory_ledger.dart';
 import 'features/mindful_satiety/application/reflection_controller.dart';
 import 'features/mindful_satiety/data/reflection_notifier.dart';
@@ -24,6 +27,7 @@ import 'services/server_menu_availability.dart';
 import 'services/shared_preferences_habit_store.dart';
 import 'services/shared_preferences_phone_memory.dart';
 import 'services/supabase_event_sink.dart';
+import 'services/supabase_offers.dart';
 import 'services/supabase_order_gateway.dart';
 import 'services/supabase_order_tracker.dart';
 import 'services/supabase_service.dart';
@@ -40,6 +44,9 @@ Future<void> main() async {
     MawzoonApp(
       orders: SupabaseOrderGateway(),
       availability: ServerMenuAvailability(),
+      offers: SupabaseOffers(),
+      phoneVerifier: SupabasePhoneVerifier(),
+      verifiedPhone: () => SupabaseService.client.auth.currentUser?.phone,
     ),
   );
 }
@@ -57,7 +64,20 @@ class MawzoonApp extends StatefulWidget {
     this.orders,
     this.availability,
     this.habits,
+    this.offers,
+    this.phoneVerifier,
+    this.verifiedPhone,
   });
+
+  /// Plans, coupons and early access. Null (tests, previews): no offers show
+  /// and every order is at full price.
+  final OffersGateway? offers;
+
+  /// Proves a guest's phone for coupons and plans.
+  final PhoneVerifier? phoneVerifier;
+
+  /// The account's proven phone, read when the guest needs to show it.
+  final String? Function()? verifiedPhone;
 
   /// Where orders go.
   final OrderGateway? orders;
@@ -91,6 +111,9 @@ class _MawzoonAppState extends State<MawzoonApp> {
   /// "Your plate is ready", once the guest says yes on the receipt.
   late final LocalReadyNotifier _ready = LocalReadyNotifier();
 
+  /// Server offers, when there is a server. The app owns and disposes it.
+  OffersController? _offers;
+
   /// Live builds only (with a server): funnel events and plate parallax.
   EventLog? _events;
   SensorPlateTilt? _lean;
@@ -119,14 +142,23 @@ class _MawzoonAppState extends State<MawzoonApp> {
       _events = BufferedEventLog(sink: supabaseEventSink());
       _lean = SensorPlateTilt()..start();
       _lifecycle = AppLifecycleListener(
-        onResume: () => unawaited(availability.refresh()),
+        onResume: () {
+          unawaited(availability.refresh());
+          unawaited(_offers?.load());
+        },
       );
+    }
+    final OffersGateway? offers = widget.offers;
+    if (offers != null) {
+      _offers = OffersController(gateway: offers);
+      unawaited(_offers!.load());
     }
   }
 
   @override
   void dispose() {
     _lifecycle?.dispose();
+    _offers?.dispose();
     _events?.dispose();
     _lean?.dispose();
     widget.availability?.dispose();
@@ -158,18 +190,23 @@ class _MawzoonAppState extends State<MawzoonApp> {
           mode: _themeMode,
           onChanged: (ThemeMode m) => setState(() => _themeMode = m),
           child: ListenableBuilder(
-            listenable: widget.availability ?? _demoMenu!,
+            listenable: Listenable.merge(<Listenable?>[
+              widget.availability ?? _demoMenu!,
+              _offers,
+            ]),
             // One scope above the whole app rather than a lookup per screen.
             // Every screen showing a menu figure reads the same snapshot in
             // the same frame, so two parts of one screen can never disagree
             // about what a dish weighs or whether it can be ordered.
             builder: (BuildContext context, Widget? child) => MenuScope(
               book: _demoMenu?.book ?? RecipeBook.published,
-              availability:
-                  widget.availability?.value ?? _demoMenu!.availability,
+              // Dishes still held back for this guest read as "opens soon".
+              availability: (widget.availability?.value ??
+                      _demoMenu!.availability)
+                  .withUnreleased(_offers?.lockedItems ?? const <String>{}),
               child: ReflectionScope(
                 controller: _reflections,
-                child: _withOrders(child!),
+                child: _withOffers(_withOrders(child!)),
               ),
             ),
             child: app,
@@ -187,6 +224,17 @@ class _MawzoonAppState extends State<MawzoonApp> {
               )
             : const OrderHomeScreen(),
       );
+
+  Widget _withOffers(Widget child) {
+    final OffersController? offers = _offers;
+    if (offers == null) return child;
+    return OffersScope(
+      controller: offers,
+      verifier: widget.phoneVerifier,
+      verifiedPhone: widget.verifiedPhone,
+      child: child,
+    );
+  }
 
   Widget _withOrders(Widget child) {
     final OrderGateway? orders = widget.orders;

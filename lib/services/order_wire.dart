@@ -8,11 +8,13 @@ import '../core/pricing/money.dart';
 import '../features/cart_checkout/domain/delivery_address.dart';
 import '../features/cart_checkout/domain/order_draft.dart';
 import '../features/cart_checkout/domain/order_placement.dart';
+import '../features/cart_checkout/domain/plate_title.dart';
 import '../features/curated_menu/domain/signature_match.dart';
 import '../features/curated_menu/domain/signature_plate.dart';
 
 export '../features/curated_menu/domain/signature_match.dart' show signaturePlateFor;
 import '../features/plate_builder/domain/plate_selection.dart';
+import 'offers_wire.dart';
 
 // How the app's domain types read on the wire to Postgres
 // (supabase/migrations/20261019140000_module11_place_order.sql). Pure functions:
@@ -32,27 +34,41 @@ String serverOrderType(FulfilmentMode mode) => switch (mode) {
 
 double _oneDecimal(double value) => (value * 10).round() / 10;
 
-/// The `p_order` argument of `place_order` for [draft]. [draft] must be complete.
-Map<String, Object?> placeOrderPayload(OrderDraft draft) {
-  final PlateSelection selection = draft.selection;
+/// One entry of `place_order`'s `plates` array. [selection] must be complete.
+Map<String, Object?> plateWire(PlateSelection selection) {
   final ProteinOption protein = selection.protein!;
   final CarbOption carb = selection.carb!;
   final FiberOption fiber = selection.fiber!;
   final SignaturePlate? signature = signaturePlateFor(selection);
-  final NutritionalSummary summary = draft.summary;
-  final DeliveryAddress? address = draft.address;
-
+  final NutritionalSummary summary = selection.summary;
   return <String, Object?>{
-    'order_type': serverOrderType(draft.mode),
-    'payment_method': draft.payment.name,
     'volume': serverVolume(selection.scale),
     'protein_id': protein.id,
     'carb_id': carb.id,
     'fiber_id': fiber.id,
     if (signature != null) 'signature_plate_id': signature.id,
     // The kitchen reads Arabic; the components themselves carry the detail.
-    'title': signature?.name.ar ??
-        <String>[protein.name.ar, carb.name.ar, fiber.name.ar].join(' · '),
+    'title': plateTitleAr(selection),
+    'nutrition': <String, Object>{
+      'calories': summary.displayKilocalories,
+      'protein_g': _oneDecimal(summary.totalMacros.proteinGrams),
+      'carbs_g': _oneDecimal(summary.totalMacros.carbohydrateGrams),
+      'fats_g': _oneDecimal(summary.totalMacros.fatGrams),
+    },
+  };
+}
+
+/// The `p_order` argument of `place_order` for [draft]. Every plate must be
+/// complete. The plates go in `plates`; the rest of the order stays on top.
+Map<String, Object?> placeOrderPayload(OrderDraft draft) {
+  final DeliveryAddress? address = draft.address;
+
+  return <String, Object?>{
+    'order_type': serverOrderType(draft.mode),
+    'payment_method': draft.payment.name,
+    'plates': <Map<String, Object?>>[
+      for (final PlateSelection plate in draft.plates) plateWire(plate),
+    ],
     if (draft.mode == FulfilmentMode.delivery && address != null)
       'delivery_address': <String>[
         address.line,
@@ -61,12 +77,8 @@ Map<String, Object?> placeOrderPayload(OrderDraft draft) {
       ].join('، '),
     if (draft.phone != null) 'customer_phone': draft.phone,
     if (draft.note != null) 'note': draft.note,
-    'nutrition': <String, Object>{
-      'calories': summary.displayKilocalories,
-      'protein_g': _oneDecimal(summary.totalMacros.proteinGrams),
-      'carbs_g': _oneDecimal(summary.totalMacros.carbohydrateGrams),
-      'fats_g': _oneDecimal(summary.totalMacros.fatGrams),
-    },
+    if (draft.couponCode != null) 'coupon_code': draft.couponCode,
+    if (!draft.useCredit) 'use_credit': false,
   };
 }
 
@@ -81,7 +93,20 @@ OrderPlaced orderPlacedFrom(Map<String, dynamic> row) => OrderPlaced(
         final String at => DateTime.tryParse(at),
         _ => null,
       },
+      discount: Money((row['discount_minor_units'] as num?)?.toInt() ?? 0),
+      discountSource: discountSourceFrom(row['discount_source'] as String?),
+      discountPlates: (row['discount_plates'] as num?)?.toInt() ?? 0,
     );
+
+/// `place_order`'s answer. A bad coupon is answered, not raised, so the server's
+/// guessing brake survives; nothing was placed.
+PlaceOrderOutcome placeOutcomeFrom(Map<String, dynamic> row) =>
+    row['refused'] == 'coupon_invalid'
+        ? OrderRefused(
+            RefusalReason.couponInvalid,
+            couponRefusal: couponRefusalFrom(row['detail'] as String?),
+          )
+        : orderPlacedFrom(row);
 
 /// What a failed `place_order` call means for the guest.
 ///
@@ -114,6 +139,8 @@ PlaceOrderOutcome outcomeFromError(Object error) {
         openOrderNumber: int.tryParse(error.hint ?? ''),
       ),
     'counter_blocked' => const OrderRefused(RefusalReason.counterBlocked),
+    'phone_unverified' => const OrderRefused(RefusalReason.phoneUnverified),
+    'not_released' => const OrderRefused(RefusalReason.notReleased),
     _ => const OrderRefused(RefusalReason.couldNotSend),
   };
 }

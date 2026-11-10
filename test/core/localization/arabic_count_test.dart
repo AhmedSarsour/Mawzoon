@@ -26,4 +26,18 @@ void main() {
       });
     });
   });
+  group('arabicPlates', () {
+    final Map<int, String> table = <int, String>{
+      1: 'طبق واحد',
+      2: 'طبقان',
+      3: '3 أطباق',
+      4: '4 أطباق',
+      10: '10 أطباق',
+      11: '11 طبقًا',
+    };
+    table.forEach((int n, String expected) {
+      test('$n → "$expected"', () => expect(arabicPlates(n), expected));
+    });
+  });
+
 }

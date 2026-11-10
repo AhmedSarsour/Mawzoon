@@ -111,19 +111,19 @@ final class KitchenBoardController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Marks a station finished, or unmarks it.
+  /// Marks a station of plate [plate] (0-based) finished, or unmarks it.
   ///
-  /// When the tap completes the plate, the ticket archives itself and the
+  /// When the tap completes the last plate, the ticket archives itself and the
   /// chime rings. Auto-archiving is deliberate: asking a cook with full hands
   /// to tap a fourth time to confirm what the board can already see is how
   /// finished tickets sit on a board until someone tidies up.
-  void toggleStation(String code, KitchenStation station) {
+  void toggleStation(String code, KitchenStation station, {int plate = 0}) {
     if (_disposed) return;
     final int index = _line.indexWhere((KitchenTicket t) => t.code == code);
-    if (index < 0) return;
+    if (index < 0 || plate < 0 || plate >= _line[index].plates.length) return;
 
-    final KitchenTicket updated = _line[index].toggle(station);
-    _writeStation(updated, station);
+    final KitchenTicket updated = _line[index].toggle(station, plate: plate);
+    _writeStation(updated, station, plate);
     if (!updated.status.isPlated) {
       _line[index] = updated;
       notifyListeners();
@@ -145,14 +145,15 @@ final class KitchenBoardController extends ChangeNotifier {
     if (feed != null) _write(() => feed.markCollected(code));
   }
 
-  void _writeStation(KitchenTicket updated, KitchenStation station) {
+  void _writeStation(KitchenTicket updated, KitchenStation station, int plate) {
     final KitchenOrderFeed? feed = _feed;
     if (feed == null) return;
     _write(() async {
       await feed.setStation(
         updated.code,
         station,
-        done: updated.isPrepped(station),
+        done: updated.isPrepped(station, plate: plate),
+        plate: plate,
       );
       if (updated.status.isPlated) await feed.markPlated(updated.code);
     });

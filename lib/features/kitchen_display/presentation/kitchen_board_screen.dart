@@ -65,7 +65,8 @@ class _KitchenBoardScreenState extends State<KitchenBoardScreen> {
                   child: _Line(
                     tickets: _board.line,
                     now: now,
-                    onStationTapped: _board.toggleStation,
+                    onStationTapped: (String code, KitchenStation station, int plate) =>
+                        _board.toggleStation(code, station, plate: plate),
                   ),
                 ),
                 _PackagingQueue(
@@ -90,7 +91,8 @@ class _Line extends StatelessWidget {
 
   final List<KitchenTicket> tickets;
   final DateTime now;
-  final void Function(String code, KitchenStation station) onStationTapped;
+  final void Function(String code, KitchenStation station, int plate)
+      onStationTapped;
 
   @override
   Widget build(BuildContext context) {
@@ -200,7 +202,8 @@ class _LineColumn extends StatelessWidget {
   final DateTime now;
 
   /// Raised when a cook ticks a station.
-  final void Function(String code, KitchenStation station) onStationTapped;
+  final void Function(String code, KitchenStation station, int plate)
+      onStationTapped;
 
   /// How many tickets land in this column.
   int get _count =>
@@ -221,8 +224,8 @@ class _LineColumn extends StatelessWidget {
           key: ValueKey<String>(ticket.code),
           ticket: ticket,
           now: now,
-          onStationTapped: (KitchenStation station) =>
-              onStationTapped(ticket.code, station),
+          onStationTapped: (KitchenStation station, int plate) =>
+              onStationTapped(ticket.code, station, plate),
         );
       },
     );

@@ -111,6 +111,10 @@ class _OrderHomeScreenState extends State<OrderHomeScreen>
   StreamSubscription<PlateBuilderEvent>? _events;
   String? _curatedPlateId;
 
+  /// The builder home has no cart cue; it sells one plate at a time.
+  @override
+  bool get allowAddPlate => false;
+
   @override
   void initState() {
     super.initState();

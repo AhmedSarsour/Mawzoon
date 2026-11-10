@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/localization/arabic_count.dart';
 import '../../../core/localization/localized_text.dart';
 import '../../../ui_primitives/motion/motion.dart';
 import '../../../ui_primitives/text/mawzoon_text.dart';
@@ -12,11 +13,18 @@ import '../domain/unpaid_order.dart';
 /// The cashier's screen: orders waiting for money, big enough to read across
 /// a counter. Nothing here reaches the kitchen until "paid" is confirmed.
 class CounterScreen extends StatelessWidget {
-  /// Creates the screen.
-  const CounterScreen({required this.controller, super.key});
+  /// Creates the screen. [onSellPlan] adds a "sell a plan" button; null hides it.
+  const CounterScreen({
+    required this.controller,
+    this.onSellPlan,
+    super.key,
+  });
 
   /// Owns the list and the taps.
   final CounterController controller;
+
+  /// Opens the plan sale screen. Null: this counter doesn't sell plans.
+  final VoidCallback? onSellPlan;
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
@@ -57,6 +65,29 @@ class CounterScreen extends StatelessWidget {
                             ],
                           ),
                         ),
+                        if (onSellPlan != null) ...<Widget>[
+                          TactileFeedbackWell(
+                            onPressed: onSellPlan,
+                            semanticLabel: t('بيع خطة', 'Sell a plan'),
+                            child: Container(
+                              height: 48,
+                              alignment: Alignment.center,
+                              padding: EdgeInsetsDirectional.symmetric(
+                                horizontal: context.space.base,
+                              ),
+                              decoration: BoxDecoration(
+                                borderRadius: context.space.pillRadius,
+                                border: Border.all(color: context.colors.ember),
+                              ),
+                              child: MawzoonText(
+                                t('بيع خطة', 'Sell a plan'),
+                                style: context.type.buttonLabel,
+                                color: context.colors.ember,
+                              ),
+                            ),
+                          ),
+                          SizedBox(width: context.space.base),
+                        ],
                         SizedBox(
                           width: 320,
                           child: _Search(controller: controller),
@@ -289,6 +320,15 @@ class _OrderCard extends StatelessWidget {
               color: context.colors.inkSoft,
             ),
           ] else ...<Widget>[
+            // Several plates on one bill: the cashier must see it at a glance,
+            // since the amount they take covers all of them.
+            if (order.plateCount > 1)
+              MawzoonText(
+                t(arabicPlates(order.plateCount), '${order.plateCount} plates'),
+                key: ValueKey<String>('counter.plates.${order.number}'),
+                style: context.type.capsuleLabel,
+                color: context.colors.ember,
+              ),
             if (order.title.isNotEmpty)
               MawzoonText(
                 order.title,

@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/feedback/haptic_cue.dart';
+import '../../../core/localization/arabic_count.dart';
 import '../../../core/localization/localized_text.dart';
+import '../../../core/nutrition/portion_scale.dart';
 import '../../../ui_primitives/motion/motion.dart';
 import '../../../ui_primitives/text/mawzoon_text.dart';
 import '../../../ui_primitives/theme/mawzoon_colors.dart';
@@ -119,14 +121,15 @@ class KitchenTicketCard extends StatelessWidget {
   /// The board's clock, so every card on screen agrees about the time.
   final DateTime now;
 
-  /// Called when a station is tapped.
-  final ValueChanged<KitchenStation> onStationTapped;
+  /// Called when a station of a plate (0-based) is tapped.
+  final void Function(KitchenStation station, int plate) onStationTapped;
 
   @override
   Widget build(BuildContext context) {
     final AppLanguage language = context.appLanguage;
     final TicketUrgency urgency = ticket.urgencyAt(now);
     final Color tone = UrgencyBadge.toneFor(urgency, context.colors);
+    final bool multi = ticket.plates.length > 1;
 
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -190,27 +193,51 @@ class KitchenTicketCard extends StatelessWidget {
                   spacing: context.space.snug,
                   runSpacing: context.space.micro,
                   children: <Widget>[
-                    if (ticket.scale.nominalKilocalories > 600)
+                    if (!multi && ticket.plates.first.scale.nominalKilocalories > 600)
                       _Chip(
-                        text: ticket.scale.label.resolve(language),
+                        text: ticket.plates.first.scale.label.resolve(language),
                         tone: context.colors.ember,
+                      ),
+                    if (multi)
+                      _Chip(
+                        key: const ValueKey<String>('kds.plateCount'),
+                        text: language == AppLanguage.arabic
+                            ? arabicPlates(ticket.plates.length)
+                            : '${ticket.plates.length} plates',
+                        tone: context.colors.ink,
                       ),
                     _Chip(
                       text: ticket.mode.label.resolve(language),
                       tone: context.colors.inkFaint,
                     ),
+                    if (multi)
+                      _Chip(
+                        key: const ValueKey<String>('kds.platesDone'),
+                        text: language == AppLanguage.arabic
+                            ? 'جاهز: ${ticket.platesDone} من ${ticket.plates.length}'
+                            : 'Ready: ${ticket.platesDone} of ${ticket.plates.length}',
+                        tone: context.colors.olive,
+                      ),
                   ],
                 ),
               ],
             ),
           ),
-          for (final KitchenStation station in KitchenStation.line)
-            _StationRow(
-              station: station,
-              instruction: ticket.instructionFor(station),
-              prepped: ticket.isPrepped(station),
-              onTap: () => onStationTapped(station),
-            ),
+          for (int plate = 0; plate < ticket.plates.length; plate++) ...<Widget>[
+            if (multi)
+              _PlateHeader(
+                number: plate + 1,
+                done: ticket.plates[plate].isPlated,
+                scale: ticket.plates[plate].scale,
+              ),
+            for (final KitchenStation station in KitchenStation.line)
+              _StationRow(
+                station: station,
+                instruction: ticket.instructionFor(station, plate: plate),
+                prepped: ticket.isPrepped(station, plate: plate),
+                onTap: () => onStationTapped(station, plate),
+              ),
+          ],
           if (ticket.note != null)
             Padding(
               padding: EdgeInsetsDirectional.all(context.space.base),
@@ -226,8 +253,58 @@ class KitchenTicketCard extends StatelessWidget {
   }
 }
 
+/// "Plate 2 · ready": which plate the three rows under it belong to.
+class _PlateHeader extends StatelessWidget {
+  const _PlateHeader({
+    required this.number,
+    required this.done,
+    required this.scale,
+  });
+
+  final int number;
+  final bool done;
+  final PortionScale scale;
+
+  @override
+  Widget build(BuildContext context) {
+    final bool ar = context.appLanguage == AppLanguage.arabic;
+    final Color tone = done ? context.colors.olive : context.colors.inkFaint;
+    return Container(
+      key: ValueKey<String>('kds.plate.$number'),
+      padding: EdgeInsetsDirectional.symmetric(
+        horizontal: context.space.base,
+        vertical: context.space.snug,
+      ),
+      decoration: BoxDecoration(
+        color: done
+            ? context.colors.olive.withValues(alpha: 0.10)
+            : context.colors.structureElevated,
+        border: Border(top: BorderSide(color: context.colors.hairline)),
+      ),
+      child: Row(
+        children: <Widget>[
+          MawzoonText(
+            ar
+                ? 'الطبق $number${done ? ' · جاهز' : ''}'
+                : 'Plate $number${done ? ' · ready' : ''}',
+            style: context.type.tagLabel.copyWith(fontWeight: FontWeight.w700),
+            color: tone,
+          ),
+          if (scale.nominalKilocalories > 600) ...<Widget>[
+            SizedBox(width: context.space.snug),
+            _Chip(
+              text: scale.label.resolve(context.appLanguage),
+              tone: context.colors.ember,
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
 class _Chip extends StatelessWidget {
-  const _Chip({required this.text, required this.tone});
+  const _Chip({required this.text, required this.tone, super.key});
 
   final String text;
   final Color tone;

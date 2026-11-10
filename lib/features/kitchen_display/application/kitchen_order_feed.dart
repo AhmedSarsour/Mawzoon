@@ -12,15 +12,17 @@ abstract interface class KitchenOrderFeed {
   /// Asks for a fresh snapshot now.
   Future<void> refresh();
 
-  /// Records [station] on ticket [code] as done or not done. Sets the value,
-  /// never flips it, so a replayed tap can't undo itself.
+  /// Records [station] on plate [plate] (0-based) of ticket [code] as done or
+  /// not done. Sets the value, never flips it, so a replayed tap can't undo
+  /// itself.
   Future<void> setStation(
     String code,
     KitchenStation station, {
     required bool done,
+    int plate = 0,
   });
 
-  /// Every station on [code] is done: the plate is on the pass.
+  /// Every station on every plate of [code] is done: it is on the pass.
   Future<void> markPlated(String code);
 
   /// [code] has left the building.

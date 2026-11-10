@@ -41,7 +41,7 @@ final class SupabaseOrderGateway implements OrderGateway {
           'p_catalogue_fingerprint': catalogueFingerprint,
         },
       ).timeout(timeout);
-      return orderPlacedFrom(data! as Map<String, dynamic>);
+      return placeOutcomeFrom(data! as Map<String, dynamic>);
     } catch (error) {
       debugPrint('place_order failed: $error');
       return outcomeFromError(error);

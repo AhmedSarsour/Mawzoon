@@ -41,6 +41,34 @@ Map<String, dynamic> _row(
       ],
     };
 
+
+/// An order with several plates. Items are given in the order [ids] lists
+/// them, which is NOT sorted: the wire must not depend on it.
+Map<String, dynamic> _multiRow(
+  int number,
+  List<Map<String, dynamic>> items, {
+  String status = 'PENDING',
+}) =>
+    <String, dynamic>{
+      ..._row(number, status: status),
+      'order_items': items,
+    };
+
+Map<String, dynamic> _item(
+  String id, {
+  String protein = 'protein.herb_grilled_breast',
+  Map<String, bool> stations = const <String, bool>{},
+  String volume = 'STANDARD',
+}) =>
+    <String, dynamic>{
+      'id': id,
+      'protein_id': protein,
+      'carb_id': 'carb.steamed_basmati',
+      'fiber_id': 'fiber.charred_garden_veggies',
+      'volume_type': volume,
+      'station_status': stations,
+    };
+
 final class _FakeFeed implements KitchenOrderFeed {
   final StreamController<List<KitchenTicket>> out =
       StreamController<List<KitchenTicket>>.broadcast(sync: true);
@@ -62,8 +90,9 @@ final class _FakeFeed implements KitchenOrderFeed {
     String code,
     KitchenStation station, {
     required bool done,
+    int plate = 0,
   }) async {
-    calls.add('$code ${station.name}=$done');
+    calls.add('$code ${station.name}=$done${plate == 0 ? '' : ' plate=$plate'}');
     await gate?.future;
   }
 
@@ -97,15 +126,18 @@ void main() {
       ]);
       final KitchenTicket t = s.tickets.single;
       expect(t.code, 'M-104');
-      expect(t.scale, PortionScale.athleticLoad);
+      expect(t.plates.single.scale, PortionScale.athleticLoad);
       expect(t.mode, FulfilmentMode.delivery);
-      expect(t.instructions.keys.toSet(), KitchenStation.values.toSet());
+      expect(
+        t.plates.single.instructions.keys.toSet(),
+        KitchenStation.values.toSet(),
+      );
       expect(
         t.instructionFor(KitchenStation.grill)!.option,
         MawzoonCatalog.herbGrilledBreast,
       );
       expect(t.status.prepped, <KitchenStation>{KitchenStation.grill});
-      expect(s.refs['M-104']!.itemId, 'item-104');
+      expect(s.refs['M-104']!.itemIds, <String>['item-104']);
     });
 
     test('READY is in the packaging queue; oldest first on the line', () {
@@ -229,4 +261,114 @@ void main() {
       expect(feed.calls, <String>['M-1 plated']);
     });
   });
+
+  group('several plates', () {
+    test('every order item is a plate, in a stable order, with its own stations',
+        () {
+      final KitchenSnapshot s = kitchenSnapshotFromRows(<dynamic>[
+        _multiRow(21, <Map<String, dynamic>>[
+          _item('c', protein: 'protein.grilled_salmon'),
+          _item('a', stations: <String, bool>{'grill': true}),
+          _item('b', volume: 'ATHLETIC'),
+        ]),
+      ]);
+      final KitchenTicket t = s.tickets.single;
+      expect(t.plates, hasLength(3));
+      expect(t.plates[0].prepped, <KitchenStation>{KitchenStation.grill});
+      expect(t.plates[1].scale, PortionScale.athleticLoad);
+      expect(
+        t.instructionFor(KitchenStation.grill, plate: 2)!.option,
+        MawzoonCatalog.grilledSalmon,
+        reason: 'plate 3 is item c, not the first row the server sent',
+      );
+      expect(s.refs['M-21']!.itemIds, <String>['a', 'b', 'c']);
+    });
+
+    test('a plate this build cannot read drops the whole order', () {
+      final KitchenSnapshot s = kitchenSnapshotFromRows(<dynamic>[
+        _multiRow(22, <Map<String, dynamic>>[
+          _item('a'),
+          _item('b', protein: 'protein.from_a_newer_menu'),
+        ]),
+      ]);
+      expect(s.tickets, isEmpty, reason: 'half an order is not shown');
+    });
+
+    test('the ticket is plated only when every plate is', () {
+      KitchenTicket t = kitchenSnapshotFromRows(<dynamic>[
+        _multiRow(23, <Map<String, dynamic>>[_item('a'), _item('b')]),
+      ]).tickets.single;
+      for (final KitchenStation s in KitchenStation.values) {
+        t = t.toggle(s);
+      }
+      expect(t.platesDone, 1);
+      expect(t.status.isPlated, isFalse, reason: 'plate 2 is untouched');
+      for (final KitchenStation s in KitchenStation.values) {
+        t = t.toggle(s, plate: 1);
+      }
+      expect(t.platesDone, 2);
+      expect(t.status.isPlated, isTrue);
+    });
+
+    test('a tap lands on its own plate and on no other', () {
+      final KitchenTicket t = kitchenSnapshotFromRows(<dynamic>[
+        _multiRow(24, <Map<String, dynamic>>[_item('a'), _item('b')]),
+      ]).tickets.single.toggle(KitchenStation.starch, plate: 1);
+      expect(t.isPrepped(KitchenStation.starch, plate: 1), isTrue);
+      expect(t.isPrepped(KitchenStation.starch), isFalse);
+    });
+
+    test('plates the board writes go to the right item', () async {
+      final _FakeFeed feed = _FakeFeed();
+      final _CountingChime chime = _CountingChime();
+      final KitchenBoardController board =
+          KitchenBoardController(feed: feed, chime: chime);
+      addTearDown(board.dispose);
+      feed.push(<Map<String, dynamic>>[
+        _multiRow(25, <Map<String, dynamic>>[_item('a'), _item('b')]),
+      ]);
+      board.toggleStation('M-25', KitchenStation.grill, plate: 1);
+      await pumpEventQueue();
+      expect(feed.calls, <String>['M-25 grill=true plate=1']);
+    });
+
+    test('only the last station of the last plate plates and chimes', () async {
+      final _FakeFeed feed = _FakeFeed();
+      final _CountingChime chime = _CountingChime();
+      final KitchenBoardController board =
+          KitchenBoardController(feed: feed, chime: chime);
+      addTearDown(board.dispose);
+      feed.push(<Map<String, dynamic>>[
+        _multiRow(26, <Map<String, dynamic>>[_item('a'), _item('b')]),
+      ]);
+      for (final KitchenStation s in KitchenStation.values) {
+        board.toggleStation('M-26', s);
+      }
+      await pumpEventQueue();
+      expect(chime.rings, 0, reason: 'plate 1 is done, plate 2 is not');
+      expect(feed.calls.where((String c) => c.endsWith('plated')), isEmpty);
+      expect(board.line.single.platesDone, 1);
+
+      for (final KitchenStation s in KitchenStation.values) {
+        board.toggleStation('M-26', s, plate: 1);
+      }
+      await pumpEventQueue();
+      expect(chime.rings, 1);
+      expect(feed.calls.where((String c) => c.endsWith('plated')), hasLength(1));
+      expect(board.packaging.single.code, 'M-26');
+      expect(board.line, isEmpty);
+    });
+
+    test('a tap on a plate that is not there is ignored', () async {
+      final _FakeFeed feed = _FakeFeed();
+      final KitchenBoardController board =
+          KitchenBoardController(feed: feed, chime: _CountingChime());
+      addTearDown(board.dispose);
+      feed.push(<Map<String, dynamic>>[_row(27)]);
+      board.toggleStation('M-27', KitchenStation.grill, plate: 3);
+      await pumpEventQueue();
+      expect(feed.calls, isEmpty);
+    });
+  });
+
 }

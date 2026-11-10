@@ -26,6 +26,9 @@ import '../../mindful_satiety/application/reflection_controller.dart';
 import '../../mindful_satiety/domain/reflection_journal.dart';
 import '../../mindful_satiety/presentation/reflection_sheet.dart';
 import '../../mindful_satiety/presentation/reflection_surfaces.dart';
+import '../../offers/presentation/early_access.dart';
+import '../../offers/presentation/offers_home_chips.dart';
+import '../../offers/presentation/offers_scope.dart';
 import '../../order_home/application/order_flow.dart';
 import '../../order_tracking/domain/tracked_order.dart';
 import '../../plate_builder/domain/plate_selection.dart';
@@ -49,8 +52,13 @@ class PremiumHomeScreen extends StatefulWidget {
     this.events,
     this.online,
     this.lean,
+    this.multiPlate = true,
     super.key,
   });
+
+  /// Whether the guest may order several plates at once. The shared kiosk sells
+  /// one plate per customer and turns this off.
+  final bool multiPlate;
 
   /// Where funnel events go. Null: nothing is recorded.
   final EventLog? events;
@@ -83,6 +91,9 @@ class _PremiumHomeScreenState extends State<PremiumHomeScreen>
 
   /// The hero is the guest's own last plate, untouched.
   bool _usual = false;
+
+  @override
+  bool get allowAddPlate => widget.multiPlate;
 
   /// The guest's open order, for the chip and the button.
   TrackedOrder? _open;
@@ -163,14 +174,45 @@ class _PremiumHomeScreenState extends State<PremiumHomeScreen>
   /// out — never otherwise (the menu loading late must not swap the plate).
   void _ensureOrderable(MenuAvailability availability) {
     final PlateSelection? current = _selection;
-    if (current != null && isOrderable(current, availability)) return;
+    final SignaturePlate? chef =
+        current == null ? null : signaturePlateFor(current);
+    final bool held = chef != null &&
+        (OffersScope.maybeOf(context)?.controller.lockedItems ??
+                const <String>{})
+            .contains(chef.id);
+    if (current != null && !held && isOrderable(current, availability)) return;
     final HeroChoice? hero = heroFor(
       habits: _habits,
       availability: availability,
-      plates: SignaturePlateCatalog.all,
+      plates: _visiblePlates(),
     );
     _selection = hero?.selection;
     _usual = hero?.usual ?? false;
+  }
+
+  /// Chef plates not held back by an early-access drop (a plate drop is
+  /// matched by its id; a component drop is already closed in [availability]).
+  List<SignaturePlate> _visiblePlates() {
+    final Set<String> locked =
+        OffersScope.maybeOf(context)?.controller.lockedItems ??
+            const <String>{};
+    return locked.isEmpty
+        ? SignaturePlateCatalog.all
+        : <SignaturePlate>[
+            for (final SignaturePlate p in SignaturePlateCatalog.all)
+              if (!locked.contains(p.id)) p,
+          ];
+  }
+
+  /// The guest chose to order an early-access dish: put it on the hero.
+  void _orderDrop(DropDish dish) {
+    final SignaturePlate? plate = dish.plate;
+    final PlateSelection? current = _selection;
+    if (plate == null || current == null) {
+      unawaited(_customize());
+      return;
+    }
+    _show(plate.selectionAt(current.scale));
   }
 
   Future<void> _refreshOpen() async {
@@ -211,7 +253,9 @@ class _PremiumHomeScreenState extends State<PremiumHomeScreen>
     final OrderDraft? placed = await checkout(s);
     if (placed == null || !mounted) return;
     _logPlate(AppEvent.orderPlaced);
-    _habits = _habits.recordOrder(placed.selection, widget.clock());
+    for (final PlateSelection plate in placed.plates) {
+      _habits = _habits.recordOrder(plate, widget.clock());
+    }
     unawaited(widget.store.save(_habits));
     setState(() => _usual = true);
     // The receipt is on top now; when the guest comes back, the chip is fresh.
@@ -275,6 +319,7 @@ class _PremiumHomeScreenState extends State<PremiumHomeScreen>
                       await _refreshOpen();
                     },
                   ),
+                OffersHomeChips(onOrderDrop: _orderDrop),
                 if (reflections?.askable != null)
                   Padding(
                     padding: EdgeInsetsDirectional.symmetric(
@@ -321,11 +366,13 @@ class _PremiumHomeScreenState extends State<PremiumHomeScreen>
                   _ChefRail(
                     selection: selection,
                     availability: availability,
+                    plates: _visiblePlates(),
                     onPick: (SignaturePlate p) {
                       _show(p.selectionAt(selection.scale));
                       _logPlate(AppEvent.plateSwitched);
                     },
                   ),
+                  if (heldPlates > 0) _CartLine(plates: heldPlates),
                   _OrderBar(
                     selection: selection,
                     usual: _usual,
@@ -798,11 +845,13 @@ class _ChefRail extends StatefulWidget {
   const _ChefRail({
     required this.selection,
     required this.availability,
+    required this.plates,
     required this.onPick,
   });
 
   final PlateSelection selection;
   final MenuAvailability availability;
+  final List<SignaturePlate> plates;
   final ValueChanged<SignaturePlate> onPick;
 
   /// Thumbnail diameter.
@@ -850,7 +899,7 @@ class _ChefRailState extends State<_ChefRail> {
     final AppLanguage language = context.appLanguage;
     final bool ar = language == AppLanguage.arabic;
     final SignaturePlate? current = signaturePlateFor(widget.selection);
-    const List<SignaturePlate> plates = SignaturePlateCatalog.all;
+    final List<SignaturePlate> plates = widget.plates;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
@@ -961,6 +1010,34 @@ class _ChefRailState extends State<_ChefRail> {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// "In your order: 2 plates · pick the next": the cue that the next tap on the
+/// button adds the plate on show to what was already chosen.
+class _CartLine extends StatelessWidget {
+  const _CartLine({required this.plates});
+
+  final int plates;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppLanguage language = context.appLanguage;
+    final bool ar = language == AppLanguage.arabic;
+    return Padding(
+      padding: EdgeInsetsDirectional.only(
+        start: context.space.screenGutter,
+        end: context.space.screenGutter,
+      ),
+      child: MawzoonText(
+        key: const ValueKey<String>('home.cart'),
+        ar
+            ? 'في طلبك ${arabicPlates(plates)} · اختر الطبق التالي'
+            : 'In your order: ${plates == 1 ? '1 plate' : '$plates plates'} · pick the next one',
+        style: context.type.caption,
+        color: context.colors.inkSoft,
+      ),
     );
   }
 }

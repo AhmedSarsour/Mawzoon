@@ -2,6 +2,8 @@ import '../../../core/localization/localized_text.dart';
 import '../../../core/menu/ingredient_option.dart';
 import '../../../core/menu/mawzoon_catalog.dart';
 import '../../../core/pricing/money.dart';
+import '../../../core/pricing/offer_discount.dart';
+import '../../offers/domain/offers.dart';
 import 'order_draft.dart';
 
 /// What happened when the guest tapped "place order".
@@ -23,6 +25,9 @@ final class OrderPlaced extends PlaceOrderOutcome {
     this.replayed = false,
     this.awaitingPayment = false,
     this.paymentDueAt,
+    this.discount = Money.zero,
+    this.discountSource = DiscountSource.none,
+    this.discountPlates = 0,
   });
 
   /// The server's id for the order.
@@ -44,6 +49,15 @@ final class OrderPlaced extends PlaceOrderOutcome {
 
   /// When an unpaid order expires and its portions go back on sale.
   final DateTime? paymentDueAt;
+
+  /// What the server took off. Already inside [total].
+  final Money discount;
+
+  /// What gave [discount].
+  final DiscountSource discountSource;
+
+  /// Prepaid plates the order spent; 0 unless [discountSource] is credit.
+  final int discountPlates;
 
   /// The code on the kitchen ticket and the guest's confirmation.
   String get code => 'M-$orderNumber';
@@ -75,6 +89,15 @@ enum RefusalReason {
   /// paused for this guest (card still works when it's switched on).
   counterBlocked,
 
+  /// A coupon needs a verified phone, and this account has none.
+  phoneUnverified,
+
+  /// The typed coupon doesn't apply; [OrderRefused.couponRefusal] says why.
+  couponInvalid,
+
+  /// A dish that isn't open to this guest yet.
+  notReleased,
+
   /// Anything the guest can't fix by editing the sheet: a malformed request,
   /// a lost session, a key reused by someone else.
   couldNotSend,
@@ -88,6 +111,7 @@ final class OrderRefused extends PlaceOrderOutcome {
     this.componentId,
     this.openOrderId,
     this.openOrderNumber,
+    this.couponRefusal,
   });
 
   /// Why.
@@ -102,6 +126,9 @@ final class OrderRefused extends PlaceOrderOutcome {
 
   /// That order's number (its code is `M-<number>`).
   final int? openOrderNumber;
+
+  /// Why the coupon failed, for [RefusalReason.couponInvalid].
+  final CouponRefusal? couponRefusal;
 
   /// Whether tapping again could help. Only for [RefusalReason.couldNotSend];
   /// the others need the guest to change something first.
@@ -127,6 +154,18 @@ final class OrderRefused extends PlaceOrderOutcome {
         RefusalReason.counterBlocked => const LocalizedText(
             ar: 'انتهت عدة طلبات دون دفع مؤخرًا — الدفع عند الاستلام متوقف مؤقتًا',
             en: 'Several orders expired unpaid lately — pay at pickup is paused',
+          ),
+        RefusalReason.phoneUnverified => const LocalizedText(
+            ar: 'أكّد رقم هاتفك لاستخدام الكوبون',
+            en: 'Confirm your phone to use a coupon',
+          ),
+        RefusalReason.couponInvalid => const LocalizedText(
+            ar: 'لا يمكن استخدام هذا الكوبون',
+            en: "That coupon can't be used",
+          ),
+        RefusalReason.notReleased => const LocalizedText(
+            ar: 'هذا الطبق لم يُفتح لك بعد',
+            en: "This dish isn't open to you yet",
           ),
         RefusalReason.couldNotSend => const LocalizedText(
             ar: 'تعذّر إرسال الطلب — حاول مجددًا',

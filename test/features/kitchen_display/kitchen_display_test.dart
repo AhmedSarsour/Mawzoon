@@ -73,7 +73,7 @@ void main() {
     String? note,
   }) =>
       OrderDraft(
-        selection: completePlate(scale: scale),
+        plates: <PlateSelection>[completePlate(scale: scale)],
         mode: mode,
         payment: PaymentMethod.card,
         address: mode == FulfilmentMode.delivery
@@ -420,7 +420,10 @@ void main() {
   group('ticket', () {
     test('an order becomes one instruction per station', () {
       final KitchenTicket t = ticket();
-      expect(t.instructions.keys.toSet(), KitchenStation.values.toSet());
+      expect(
+        t.plates.single.instructions.keys.toSet(),
+        KitchenStation.values.toSet(),
+      );
       expect(
         t.instructionFor(KitchenStation.grill)!.option,
         same(MawzoonCatalog.smokedEntrecote),
@@ -440,7 +443,7 @@ void main() {
         scale: PortionScale.athleticLoad,
         note: 'no onion',
       );
-      expect(t.scale, PortionScale.athleticLoad);
+      expect(t.plates.single.scale, PortionScale.athleticLoad);
       expect(t.mode, FulfilmentMode.delivery);
       expect(t.note, 'no onion');
       expect(t.status, const TicketWaiting());
@@ -999,7 +1002,7 @@ void main() {
                       // Well past the overdue threshold, so the badge carries
                       // its label as well as its number.
                       now: placed.add(const Duration(minutes: 41)),
-                      onStationTapped: (_) {},
+                      onStationTapped: (_, __) {},
                     ),
                   ),
                 ),

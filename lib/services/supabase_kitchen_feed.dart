@@ -95,7 +95,7 @@ final class SupabaseKitchenFeed implements KitchenOrderFeed {
         .update(<String, String>{'status': status}).eq('id', ref.orderId);
     _refs[code] = KitchenTicketRef(
       orderId: ref.orderId,
-      itemId: ref.itemId,
+      itemIds: ref.itemIds,
       status: status,
     );
   }
@@ -105,6 +105,7 @@ final class SupabaseKitchenFeed implements KitchenOrderFeed {
     String code,
     KitchenStation station, {
     required bool done,
+    int plate = 0,
   }) async {
     // The first tap is the kitchen starting the plate. Status only moves
     // forward one step at a time, so PENDING goes through ACCEPTED.
@@ -113,7 +114,7 @@ final class SupabaseKitchenFeed implements KitchenOrderFeed {
     await _client().rpc<Object?>(
       'set_station_status',
       params: <String, Object>{
-        'p_item_id': _ref(code).itemId,
+        'p_item_id': _ref(code).itemIds[plate],
         'p_station': station.name,
         'p_done': done,
       },
