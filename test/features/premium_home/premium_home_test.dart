@@ -461,9 +461,8 @@ void main() {
             find
                 .descendant(
                   of: find.byType(RealPlate),
-                  matching: find.byType(Transform),
-                )
-                .at(1),
+                  matching: find.byKey(RealPlate.tiltKey),
+                ),
           )
           .transform;
       final Matrix4 rest = now();
@@ -504,9 +503,8 @@ void main() {
             find
                 .descendant(
                   of: find.byType(RealPlate),
-                  matching: find.byType(Transform),
-                )
-                .at(1),
+                  matching: find.byKey(RealPlate.tiltKey),
+                ),
           )
           .transform;
       await tester.pumpWidget(
@@ -540,9 +538,8 @@ void main() {
           find
               .descendant(
                 of: find.byKey(ValueKey<double>(width)),
-                matching: find.byType(Transform),
-              )
-              .at(1),
+                matching: find.byKey(RealPlate.tiltKey),
+              ),
         )
         .transform
         .entry(3, 2);
@@ -566,6 +563,52 @@ void main() {
       scaled.add(depthAt(w) * w);
     }
     expect(scaled[0], closeTo(scaled[1], 0.0001));
+  });
+
+  group('pill plate direction', () {
+    // Where each food's photo is drawn, protein first (paint order).
+    Future<List<Offset>> centres(
+      WidgetTester tester,
+      TextDirection direction,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.dark(fonts: _fonts),
+          home: Directionality(
+            textDirection: direction,
+            child: const MediaQuery(
+              data: MediaQueryData(disableAnimations: true),
+              child: Center(child: RealPlate(selection: _kofta, width: 360)),
+            ),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(seconds: 1));
+      final Finder photos = find.descendant(
+        of: find.byType(RealPlate),
+        matching: find.byWidgetPredicate(
+          (Widget w) => w is Semantics && (w.properties.image ?? false),
+        ),
+      );
+      expect(photos, findsNWidgets(3));
+      return <Offset>[
+        for (int i = 0; i < 3; i++) tester.getCenter(photos.at(i)),
+      ];
+    }
+
+    testWidgets('English: protein on the left, fibre on the right',
+        (WidgetTester tester) async {
+      final List<Offset> c = await centres(tester, TextDirection.ltr);
+      expect(c[0].dx, lessThan(c[1].dx));
+      expect(c[1].dx, lessThan(c[2].dx));
+    });
+
+    testWidgets('Arabic: protein on the right, fibre on the left',
+        (WidgetTester tester) async {
+      final List<Offset> c = await centres(tester, TextDirection.rtl);
+      expect(c[0].dx, greaterThan(c[1].dx));
+      expect(c[1].dx, greaterThan(c[2].dx));
+    });
   });
 
   group('peak moment', () {

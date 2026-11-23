@@ -53,7 +53,7 @@ Code map:
   `lib/services/shared_preferences_habit_store.dart` (key `mawzoon.guest_habits.v1`).
 - `presentation/real_plate.dart` — painted porcelain in perspective + contact shadow +
   real cutouts with blurred shadows; stagger lives in one controller (`Interval`), no
-  timers. Missing photo → tinted disc with the name. Knobs: `RealPlate.tilt/depth/drop`.
+  timers. Missing photo → tinted disc with the name. Knobs: `PillLayout.tilt` (moved from `RealPlate.tilt` by the pill plate, see home-pill-plate.md), `RealPlate.depth/drop`.
 - `presentation/premium_home_screen.dart` — stage glow, top bar (greeting, theme), open-
   order chip, hero + badge ("مميز" / "طلبك المعتاد"), name/line/frequency, fact chips →
   nutrition sheet, portion switch (saved), chef rail (sold-out greyed, selected scrolled
