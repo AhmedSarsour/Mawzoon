@@ -7,6 +7,7 @@ import '../../../ui_primitives/interaction/haptics.dart';
 import '../../../ui_primitives/motion/tactile_feedback_well.dart';
 import '../../../ui_primitives/text/mawzoon_text.dart';
 import '../../../ui_primitives/theme/theme_context.dart';
+import '../../account/presentation/privacy_notice.dart';
 import '../../cart_checkout/domain/guest_phone.dart';
 import '../domain/offer_copy.dart';
 import '../domain/offers.dart';
@@ -229,6 +230,10 @@ class _PhoneVerifySheetState extends State<PhoneVerifySheet> {
                         ),
                       ),
               ),
+              if (!codeStep) ...<Widget>[
+                SizedBox(height: context.space.tight),
+                const PrivacyNotice(),
+              ],
               if (_error != null) ...<Widget>[
                 SizedBox(height: context.space.snug),
                 MawzoonText(

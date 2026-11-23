@@ -14,9 +14,11 @@ import '../../curated_menu/domain/signature_plate.dart';
 import '../../offers/domain/offer_copy.dart';
 import '../domain/admin_input.dart';
 import '../domain/offers_admin.dart';
+import '../domain/office.dart' show OfferSettingsAdmin;
 import 'inventory_screen.dart' show ManagerMetrics;
+import 'offer_settings_panel.dart';
 
-enum _Section { coupons, plans, drops, sales }
+enum _Section { coupons, plans, drops, sales, settings }
 
 /// The manager's offers desk: coupons, plans, held-back dishes, refunds.
 ///
@@ -24,7 +26,10 @@ enum _Section { coupons, plans, drops, sales }
 /// checks every write again, so hiding this is a courtesy, not the lock.
 class OffersAdminScreen extends StatefulWidget {
   /// Creates the screen.
-  const OffersAdminScreen({required this.admin, super.key});
+  const OffersAdminScreen({required this.admin, this.settings, super.key});
+
+  /// The deal values editor. Null: no "Deal values" section.
+  final OfferSettingsAdmin? settings;
 
   /// Where the data lives.
   final OffersAdmin admin;
@@ -60,6 +65,8 @@ class _OffersAdminScreenState extends State<OffersAdminScreen> {
       _Section.plans => (_plans = await widget.admin.plans()) != null,
       _Section.drops => (_drops = await widget.admin.drops()) != null,
       _Section.sales => (_sales = await widget.admin.sales()) != null,
+      // The panel loads its own values.
+      _Section.settings => true,
     };
     if (!mounted) return;
     setState(() {
@@ -118,6 +125,8 @@ class _OffersAdminScreenState extends State<OffersAdminScreen> {
                 (_Section.plans, 'الخطط', 'Plans'),
                 (_Section.drops, 'أطباق جديدة', 'New dishes'),
                 (_Section.sales, 'المبيعات والاسترداد', 'Sales & refunds'),
+                if (widget.settings != null)
+                  (_Section.settings, 'قيم العروض', 'Deal values'),
               ]) ...<Widget>[
                 _SectionChip(
                   label: _t(ar, en),
@@ -161,6 +170,9 @@ class _OffersAdminScreenState extends State<OffersAdminScreen> {
                       _Section.plans => _plansList(context),
                       _Section.drops => _dropsList(context),
                       _Section.sales => _salesList(context),
+                      _Section.settings => OfferSettingsPanel(
+                          admin: widget.settings!,
+                        ),
                     },
         ),
       ],

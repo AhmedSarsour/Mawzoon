@@ -959,9 +959,12 @@ void main() {
         language: AppLanguage.english,
         tickets: <KitchenTicket>[ticket()],
       );
-      expect(find.text(KitchenStation.grill.label.en), findsOneWidget);
-      expect(find.text(KitchenStation.starch.label.en), findsOneWidget);
-      expect(find.text(KitchenStation.prep.label.en), findsOneWidget);
+      // The ticket's row and, on a wide board, the pull panel's heading.
+      expect(find.text(KitchenStation.grill.label.en), findsWidgets);
+      // The ticket's row and, on a wide board, the pull panel's heading.
+      expect(find.text(KitchenStation.starch.label.en), findsWidgets);
+      // The ticket's row and, on a wide board, the pull panel's heading.
+      expect(find.text(KitchenStation.prep.label.en), findsWidgets);
     });
 
     testWidgets(

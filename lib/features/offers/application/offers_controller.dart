@@ -69,8 +69,15 @@ class OffersController extends ChangeNotifier {
   }
 
   /// Asks the server. Safe to call often; overlapping calls collapse.
-  Future<void> load() async {
-    if (_loading) return;
+  ///
+  /// [again] is for a caller that just changed something on the server: if a
+  /// load is already in flight it may have missed the change, so one more
+  /// follows it.
+  Future<void> load({bool again = false}) async {
+    if (_loading) {
+      if (again) _reloadQueued = true;
+      return;
+    }
     _loading = true;
     final OffersSnapshot? next = await _gateway.load();
     _loading = false;
@@ -81,8 +88,40 @@ class OffersController extends ChangeNotifier {
       _snapshot = next;
       _clock = _makeClock(next.serverNow);
       _scheduleBoundary();
+      // A proven phone claims its perks once per run; a dropped call retries
+      // on the next load.
+      if (next.phoneVerified && !_claimedThisRun) {
+        _claimedThisRun = true;
+        unawaited(claimPerks());
+      }
     }
     notifyListeners();
+    if (_reloadQueued) {
+      _reloadQueued = false;
+      await load();
+    }
+  }
+
+  bool _reloadQueued = false;
+  bool _claimedThisRun = false;
+  MemberPerks? _perks;
+
+  /// What the last claim said, or null before one (or if unreachable).
+  MemberPerks? get perks => _perks;
+
+  /// Makes the stamp card and welcome deal for a proven phone, then refreshes.
+  /// Call it right after a phone is confirmed. Idempotent on the server.
+  Future<MemberPerks?> claimPerks() async {
+    final MemberPerks? answer = await _gateway.claimPerks();
+    if (_disposed) return answer;
+    if (answer == null) {
+      _claimedThisRun = false;
+      return null;
+    }
+    _claimedThisRun = true;
+    _perks = answer;
+    await load(again: true);
+    return answer;
   }
 
   Referral? _referral;
@@ -118,6 +157,20 @@ class OffersController extends ChangeNotifier {
     final bool ok = await _gateway.resume();
     if (ok) await load();
     return ok;
+  }
+
+  /// Forgets everything the old account had (snapshot, invitation, perks), so a
+  /// deleted account's stamps can't flash on screen. Call it, then [load] for
+  /// the new guest.
+  void reset() {
+    _boundary?.cancel();
+    _snapshot = null;
+    _clock = null;
+    _referral = null;
+    _perks = null;
+    _askedReferral = false;
+    _claimedThisRun = false;
+    notifyListeners();
   }
 
   /// Sleeps until the next dish unlocks or goes public, then tells listeners.

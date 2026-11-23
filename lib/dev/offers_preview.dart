@@ -4,6 +4,23 @@ import 'dart:io';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
+import '../features/account/domain/account_deletion.dart';
+import '../features/account/domain/analytics_consent.dart';
+import '../features/account/domain/past_order.dart';
+import '../features/account/presentation/account_scope.dart';
+import '../features/manager_suite/domain/customer_erasure.dart';
+import '../features/manager_suite/presentation/erase_customer_sheet.dart';
+
+import '../features/kitchen_display/application/kitchen_board_controller.dart';
+import '../features/kitchen_display/presentation/kitchen_board_screen.dart';
+import '../core/menu/stock_status.dart';
+import '../features/manager_suite/application/manager_suite_controller.dart';
+import '../features/manager_suite/domain/inventory_ledger.dart';
+import '../features/manager_suite/domain/office.dart';
+import '../features/manager_suite/presentation/manager_shell.dart';
+import '../features/offers/presentation/deals_screen.dart';
+import '../features/order_tracking/domain/tracked_order.dart';
+import '../features/order_tracking/presentation/order_status_screen.dart';
 import '../core/nutrition/portion_scale.dart';
 import '../core/pricing/money.dart';
 import '../core/pricing/offer_discount.dart';
@@ -96,6 +113,14 @@ const List<OfferPlan> _plans = <OfferPlan>[
   ),
 ];
 
+const OfferPrograms _programs = OfferPrograms(
+  welcome: Money(1500),
+  welcomeDays: 30,
+  stampTarget: 8,
+  stampSignupBonus: 1,
+  stampRewardDays: 60,
+);
+
 OffersSnapshot _snap({
   bool verified = true,
   int credits = 0,
@@ -104,6 +129,8 @@ OffersSnapshot _snap({
   int early = 0,
   List<DishDrop> drops = const <DishDrop>[],
   List<OfferReward> rewards = const <OfferReward>[],
+  bool programs = false,
+  LoyaltyCard? loyalty,
 }) =>
     OffersSnapshot(
       serverNow: _now,
@@ -117,6 +144,8 @@ OffersSnapshot _snap({
       drops: drops,
       bundles: const BundlePrices(duo: Money(8900), family: Money(17500)),
       rewards: rewards,
+      programs: programs ? _programs : null,
+      loyalty: loyalty,
     );
 
 /// A three-plate ticket mid-service, for the kitchen screenshot.
@@ -200,6 +229,9 @@ final class _Offers implements OffersGateway {
         reward: Money(1500),
         rewardsEarned: 0,
       );
+
+  @override
+  Future<MemberPerks?> claimPerks() async => const PerksClosed();
 }
 
 final class _Verifier implements PhoneVerifier {
@@ -289,6 +321,204 @@ final class _Admin implements OffersAdmin {
       const RefundOutcome(AdminResult.ok, amount: Money(12900));
 }
 
+final class _History implements OrderHistory {
+  @override
+  Future<List<HistoryOrder>?> recent({int limit = 10}) async => <HistoryOrder>[
+        HistoryOrder(
+          id: 'p1',
+          number: 214,
+          createdAt: DateTime.utc(2026, 11, 9),
+          total: const Money(4900),
+          stage: OrderStage.done,
+          plates: <HistoryPlate>[
+            HistoryPlate(
+              title: 'سلمون مشوي · أرز بسمتي',
+              proteinId: MawzoonCatalog.grilledSalmon.id,
+              carbId: MawzoonCatalog.steamedBasmati.id,
+              fiberId: MawzoonCatalog.charredGardenVeggies.id,
+              scale: PortionScale.standardBalance,
+            ),
+          ],
+        ),
+        HistoryOrder(
+          id: 'p2',
+          number: 198,
+          createdAt: DateTime.utc(2026, 11, 3),
+          total: const Money(8900),
+          stage: OrderStage.done,
+          plates: <HistoryPlate>[
+            HistoryPlate(
+              title: 'انتركوت مدخّن · برغل',
+              proteinId: MawzoonCatalog.smokedEntrecote.id,
+              carbId: MawzoonCatalog.wholeBulgur.id,
+              fiberId: MawzoonCatalog.mediterraneanSumacSalad.id,
+              scale: PortionScale.standardBalance,
+            ),
+            HistoryPlate(
+              title: 'دجاج مشوي · أرز',
+              proteinId: MawzoonCatalog.herbGrilledBreast.id,
+              carbId: MawzoonCatalog.steamedBasmati.id,
+              fiberId: MawzoonCatalog.charredGardenVeggies.id,
+              scale: PortionScale.standardBalance,
+            ),
+          ],
+        ),
+      ];
+}
+
+/// Fake office numbers for the Today tab screenshot.
+final class _Office implements OfficeGateway, OfferSettingsAdmin {
+  OfficePeriod _p(int c, int o) => OfficePeriod(
+        collected: Money(c),
+        collectedOrders: o,
+        unpaid: const Money(28800),
+        unpaidOrders: 6,
+        completedOrders: o,
+        customers: 90,
+        returningCustomers: 37,
+        newCustomers: 53,
+      );
+
+  @override
+  Future<OfficeSummary?> summary(DateTime from, DateTime to) async =>
+      OfficeSummary(
+        current: _p(585200, 119),
+        previous: _p(522500, 110),
+        byHour: <int>[
+          for (int h = 0; h < 24; h++)
+            const <int, int>{11: 3, 12: 14, 13: 22, 14: 11, 15: 5, 16: 4, 17: 7, 18: 16, 19: 21, 20: 15, 21: 8, 22: 2}[h] ?? 0,
+        ],
+        topPlates: const <TopPlate>[
+          TopPlate(title: 'جمرة التوازن', plates: 41),
+          TopPlate(title: 'دخان وبرغل', plates: 29),
+          TopPlate(title: 'سماق وكينوا', plates: 23),
+        ],
+        discounts: const <String, Money>{
+          'welcome': Money(28500),
+          'stamp': Money(14400),
+          'bundle': Money(9800),
+          'coupon': Money(8500),
+        },
+        cancelledOrders: 3,
+        cancelled: const Money(14100),
+        expiredOrders: 0,
+        welcomeRedeemed: 74,
+        welcomeGiven: const Money(111000),
+        welcomeOrderedAgain: 34,
+      );
+
+  @override
+  Future<OfficeFunnel?> funnel(DateTime from, DateTime to) async =>
+      const OfficeFunnel(
+        appOpen: 412,
+        plateViewed: 356,
+        orderTapped: 141,
+        orderPlaced: 118,
+        oldestEventAt: null,
+      );
+
+  @override
+  Future<OrdersPage?> orders({
+    required DateTime from,
+    required DateTime to,
+    OrderFilter filter = OrderFilter.all,
+    String? search,
+    int? before,
+    int limit = 30,
+  }) async =>
+      const OrdersPage(rows: <OfficeOrderRow>[], nextBefore: null);
+
+  @override
+  Future<OfficeOrderDetail?> order(String id) async => null;
+
+  @override
+  Future<List<OfficeCustomer>?> customers(
+    CustomerSort sort, {
+    int offset = 0,
+    int limit = 50,
+  }) async =>
+      const <OfficeCustomer>[];
+
+  @override
+  Future<ActivityPage?> activity({
+    String? area,
+    int? before,
+    int limit = 50,
+  }) async =>
+      const ActivityPage(rows: <ActivityRow>[], nextBefore: null);
+
+  @override
+  Future<OfferSettings?> settings() async => null;
+
+  @override
+  Future<AdminResult> saveSettings(Map<String, Object?> changes) async =>
+      AdminResult.ok;
+}
+
+/// A kitchen board mid-service with the pull list, "next" and low stock.
+class _BoardShot extends StatefulWidget {
+  const _BoardShot();
+
+  @override
+  State<_BoardShot> createState() => _BoardShotState();
+}
+
+class _BoardShotState extends State<_BoardShot> {
+  late final KitchenBoardController _board = KitchenBoardController();
+  final ValueNotifier<MenuAvailability> _stock =
+      ValueNotifier<MenuAvailability>(
+    MenuAvailability(<String, StockStatus>{
+      MawzoonCatalog.grilledSalmon.id: const RunningLow(portionsRemaining: 6),
+      MawzoonCatalog.sweetPotatoWedges.id: const SoldOut(
+        reason: SoldOutReason.belowSafetyBuffer,
+        portionsRemaining: 0,
+      ),
+    }),
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    PlateSelection plate(ProteinOption p, CarbOption c, FiberOption f) =>
+        PlateSelection.empty.select(p).select(c).select(f);
+    KitchenTicket t(String code, int minutes, List<PlateSelection> plates) =>
+        KitchenTicket.fromOrder(
+          OrderDraft(
+            plates: plates,
+            mode: FulfilmentMode.pickup,
+            payment: PaymentMethod.counter,
+          ),
+          code: code,
+          placedAt: DateTime.now().subtract(Duration(minutes: minutes)),
+        );
+    final PlateSelection a = plate(
+      MawzoonCatalog.smokedEntrecote,
+      MawzoonCatalog.wholeBulgur,
+      MawzoonCatalog.mediterraneanSumacSalad,
+    );
+    final PlateSelection b = plate(
+      MawzoonCatalog.herbGrilledBreast,
+      MawzoonCatalog.steamedBasmati,
+      MawzoonCatalog.charredGardenVeggies,
+    );
+    _board
+      ..receive(t('M-209', 14, <PlateSelection>[b]))
+      ..receive(t('M-211', 9, <PlateSelection>[a, a, a, a]))
+      ..receive(t('M-214', 2, <PlateSelection>[a]));
+  }
+
+  @override
+  void dispose() {
+    _board.dispose();
+    _stock.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      KitchenBoardScreen(controller: _board, availability: _stock);
+}
+
 /// Runs the preview app.
 void runOffersPreview() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -308,6 +538,7 @@ class _PreviewAppState extends State<_PreviewApp> {
   late final OffersController _controller = OffersController(
     gateway: _offers,
   );
+  final AnalyticsConsent _consent = AnalyticsConsent(store: _PreviewConsentStore());
   String _last = '';
   Timer? _poll;
 
@@ -489,6 +720,108 @@ class _PreviewAppState extends State<_PreviewApp> {
             ),
           ),
         );
+      case 'm15-out':
+        await _set(_snap(verified: false, programs: true));
+        await _go(const DealsScreen());
+      case 'm15-home-out':
+        await _set(_snap(verified: false, programs: true));
+        _nav.currentState!.popUntil((Route<dynamic> r) => r.isFirst);
+      case 'm15-in':
+        await _set(
+          _snap(
+            programs: true,
+            loyalty: const LoyaltyCard(stamps: 5, target: 8, lifetime: 5),
+            rewards: <OfferReward>[
+              OfferReward(
+                code: 'WL-AAAA',
+                value: const Money(1500),
+                endsAt: _now.add(const Duration(days: 29)),
+                kind: RewardKind.welcome,
+              ),
+            ],
+          ),
+        );
+        await _go(const DealsScreen());
+      case 'm15-account':
+        await _set(
+          _snap(
+            programs: true,
+            loyalty: const LoyaltyCard(stamps: 5, target: 8, lifetime: 5),
+            rewards: <OfferReward>[
+              OfferReward(
+                code: 'WL-AAAA',
+                value: const Money(1500),
+                endsAt: _now.add(const Duration(days: 29)),
+                kind: RewardKind.welcome,
+              ),
+            ],
+          ),
+        );
+        _nav.currentState!.popUntil((Route<dynamic> r) => r.isFirst);
+        await Future<void>.delayed(const Duration(milliseconds: 500));
+        final Element? e = _find(
+          (Widget w) => w.key == const ValueKey<String>('account.button'),
+        );
+        if (e != null) await _press(e);
+        await Future<void>.delayed(const Duration(milliseconds: 1200));
+      case 'm15-checkout':
+        _offers.coupon = const CouponAccepted(
+          CouponTerms(kind: CouponKind.fixed, value: 1500),
+        );
+        await _set(
+          _snap(
+            programs: true,
+            loyalty: const LoyaltyCard(stamps: 5, target: 8, lifetime: 5),
+            rewards: <OfferReward>[
+              OfferReward(
+                code: 'WL-AAAA',
+                value: const Money(1500),
+                endsAt: _now.add(const Duration(days: 29)),
+                kind: RewardKind.welcome,
+              ),
+            ],
+          ),
+        );
+        _nav.currentState!.popUntil((Route<dynamic> r) => r.isFirst);
+        await Future<void>.delayed(const Duration(milliseconds: 500));
+        await _tapContaining('اطلب الآن');
+        await Future<void>.delayed(const Duration(milliseconds: 1600));
+      case 'm15-receipt':
+        await _set(
+          _snap(
+            programs: true,
+            loyalty: const LoyaltyCard(stamps: 5, target: 8, lifetime: 5),
+          ),
+        );
+        await _go(
+          OrderStatusScreen(
+            orderId: 'o-1',
+            initial: TrackedOrder(
+              id: 'o-1',
+              number: 214,
+              stage: OrderStage.awaitingPayment,
+              total: const Money(3300),
+              dueAt: DateTime.now().add(const Duration(minutes: 12)),
+              discount: const Money(1500),
+              discountSource: DiscountSource.coupon,
+              plates: const <TrackedPlate>[
+                TrackedPlate(title: 'جمرة التوازن', price: Money(4800)),
+              ],
+            ),
+          ),
+        );
+        await Future<void>.delayed(const Duration(milliseconds: 1200));
+      case 'm15-today':
+        final ManagerSuiteController suite = ManagerSuiteController(
+          ledger: InventoryLedger.stockedFor(60),
+        );
+        await _go(
+          ManagerShell(controller: suite, offers: _Admin(), office: _Office()),
+        );
+        await Future<void>.delayed(const Duration(milliseconds: 1200));
+      case 'm15-kitchen':
+        await _go(const _BoardShot());
+        await Future<void>.delayed(const Duration(milliseconds: 800));
       case 'kitchen':
         await _go(const _KitchenShot());
       case 'terms':
@@ -506,6 +839,38 @@ class _PreviewAppState extends State<_PreviewApp> {
         await _run('cashier');
         await _tap('نعم');
         await Future<void>.delayed(const Duration(milliseconds: 500));
+      case 'm16-account':
+        await _run('m15-account');
+        await _scrollTo('account.delete');
+      case 'm16-delete':
+        await _run('m16-account');
+        final Element? del = _find(
+          (Widget w) => w.key == const ValueKey<String>('account.delete'),
+        );
+        if (del != null) await _press(del);
+        await Future<void>.delayed(const Duration(milliseconds: 1000));
+      case 'm16-checkout':
+        await _run('m15-checkout');
+        await _tapContaining('توصيل');
+        await Future<void>.delayed(const Duration(milliseconds: 600));
+      case 'm16-erase':
+        _nav.currentState!.popUntil((Route<dynamic> r) => r.isFirst);
+        await Future<void>.delayed(const Duration(milliseconds: 400));
+        unawaited(
+          showEraseCustomerSheet(_nav.currentContext!, eraser: _PreviewEraser()),
+        );
+        await Future<void>.delayed(const Duration(milliseconds: 900));
+        await _type('0541234518');
+        final Element? look = _find(
+          (Widget w) => w.key == const ValueKey<String>('erase.lookup'),
+        );
+        if (look != null) await _press(look);
+        await Future<void>.delayed(const Duration(milliseconds: 600));
+        final Element? tick = _find(
+          (Widget w) => w.key == const ValueKey<String>('erase.verified'),
+        );
+        if (tick != null) await _press(tick);
+        await _scrollTo('erase.confirm');
       case 'manager':
         await _go(
           Scaffold(
@@ -541,6 +906,15 @@ class _PreviewAppState extends State<_PreviewApp> {
     await Future<void>.delayed(const Duration(milliseconds: 60));
     g.handlePointerEvent(PointerUpEvent(position: p));
     await Future<void>.delayed(const Duration(milliseconds: 500));
+  }
+
+  /// Scrolls the nearest scrollable so the keyed widget is on screen.
+  Future<void> _scrollTo(String key) async {
+    final Element? e = _find((Widget w) => w.key == ValueKey<String>(key));
+    if (e != null) {
+      await Scrollable.ensureVisible(e, duration: Duration.zero);
+      await Future<void>.delayed(const Duration(milliseconds: 500));
+    }
   }
 
   Future<void> _tap(String text) async {
@@ -580,17 +954,23 @@ class _PreviewAppState extends State<_PreviewApp> {
         locale: const Locale('ar'),
         supportedLocales: mawzoonSupportedLocales,
         localizationsDelegates: mawzoonLocalizationsDelegates,
-        builder: (BuildContext context, Widget? app) => OffersScope(
+        builder: (BuildContext context, Widget? app) => AccountScope(
+          deleter: _PreviewDeleter(),
+          analytics: _consent,
+          openUrl: (Uri _) async => true,
+          child: OffersScope(
           controller: _controller,
           verifier: _Verifier(),
           verifiedPhone: () => '972501234567',
           child: OrderGatewayScope(
             gateway: _Orders(),
+            history: _History(),
             child: MenuScope(
               book: RecipeBook.published,
               child: app!,
             ),
           ),
+        ),
         ),
         home: PremiumHomeScreen(
           store: MemoryHabitStore(
@@ -600,4 +980,32 @@ class _PreviewAppState extends State<_PreviewApp> {
           clock: () => DateTime(2026, 11, 1, 13),
         ),
       );
+}
+
+// Preview-only fakes for the Module 16 screens: nothing is really deleted.
+final class _PreviewDeleter implements AccountDeleter {
+  @override
+  Future<DeleteOutcome> deleteMyAccount() async => DeleteOutcome.failed;
+}
+
+final class _PreviewConsentStore implements ConsentStore {
+  bool? _v;
+
+  @override
+  Future<bool?> read() async => _v;
+
+  @override
+  Future<void> write(bool enabled) async => _v = enabled;
+}
+
+final class _PreviewEraser implements CustomerEraser {
+  @override
+  Future<ErasePreviewAnswer> preview(String e164) async =>
+      const ErasePreviewAnswer(
+        EraseResult.ok,
+        ErasePreview(phoneTail: '18', orders: 3, lastOrderNumber: 214),
+      );
+
+  @override
+  Future<EraseResult> erase(String e164) async => EraseResult.failed;
 }

@@ -1,9 +1,13 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'core/localization/localized_text.dart';
 import 'core/menu/recipe_book.dart';
+import 'features/account/domain/account_deletion.dart';
+import 'features/account/domain/analytics_consent.dart';
+import 'features/account/presentation/account_scope.dart';
 import 'features/cart_checkout/domain/order_placement.dart';
 import 'features/cart_checkout/presentation/order_gateway_scope.dart';
 import 'ui_primitives/menu/menu_scope.dart';
@@ -24,11 +28,14 @@ import 'features/premium_home/presentation/premium_entry.dart';
 import 'services/local_ready_notifier.dart';
 import 'services/sensor_plate_tilt.dart';
 import 'services/server_menu_availability.dart';
+import 'services/shared_preferences_consent_store.dart';
 import 'services/shared_preferences_habit_store.dart';
 import 'services/shared_preferences_phone_memory.dart';
+import 'services/supabase_account.dart';
 import 'services/supabase_event_sink.dart';
 import 'services/supabase_offers.dart';
 import 'services/supabase_order_gateway.dart';
+import 'services/supabase_order_history.dart';
 import 'services/supabase_order_tracker.dart';
 import 'services/supabase_service.dart';
 import 'ui_primitives/theme/theme.dart';
@@ -38,6 +45,12 @@ import 'ui_primitives/theme/theme_mode_scope.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await SupabaseService.initialize();
+  // Read before the first event can fire, so a guest who turned analytics off
+  // never leaks an app_open on the next launch.
+  final AnalyticsConsent analytics = AnalyticsConsent(
+    store: SharedPreferencesConsentStore(),
+  );
+  await analytics.load();
   // Real orders and real stock, even if Supabase failed to start: the gateway
   // then answers "couldn't connect", never a pretend confirmation.
   runApp(
@@ -47,6 +60,12 @@ Future<void> main() async {
       offers: SupabaseOffers(),
       phoneVerifier: SupabasePhoneVerifier(),
       verifiedPhone: () => SupabaseService.client.auth.currentUser?.phone,
+      accountDeleter: SupabaseAccountDeleter(
+        // The remembered delivery phone is this account's data too.
+        wipeDevice: () async => (await SharedPreferences.getInstance())
+            .remove(SharedPreferencesPhoneMemory.key),
+      ),
+      analytics: analytics,
     ),
   );
 }
@@ -67,7 +86,15 @@ class MawzoonApp extends StatefulWidget {
     this.offers,
     this.phoneVerifier,
     this.verifiedPhone,
+    this.accountDeleter,
+    this.analytics,
   });
+
+  /// Deletes the guest's account. Null (tests, previews): no delete row.
+  final AccountDeleter? accountDeleter;
+
+  /// The "Help improve Mawzoon" switch. Null: events always send.
+  final AnalyticsConsent? analytics;
 
   /// Plans, coupons and early access. Null (tests, previews): no offers show
   /// and every order is at full price.
@@ -108,6 +135,9 @@ class _MawzoonAppState extends State<MawzoonApp> {
   /// Reads and cancels this guest's own orders. Built with the gateway only.
   late final SupabaseOrderTracker _tracker = SupabaseOrderTracker();
 
+  /// The guest's last orders, for the account sheet.
+  late final SupabaseOrderHistory _history = SupabaseOrderHistory();
+
   /// "Your plate is ready", once the guest says yes on the receipt.
   late final LocalReadyNotifier _ready = LocalReadyNotifier();
 
@@ -139,7 +169,11 @@ class _MawzoonAppState extends State<MawzoonApp> {
       );
     } else {
       availability.start();
-      _events = BufferedEventLog(sink: supabaseEventSink());
+      final AnalyticsConsent? consent = widget.analytics;
+      _events = BufferedEventLog(
+        sink: supabaseEventSink(allowed: consent == null ? null : () => consent.enabled),
+        allowed: consent == null ? null : () => consent.enabled,
+      );
       _lean = SensorPlateTilt()..start();
       _lifecycle = AppLifecycleListener(
         onResume: () {
@@ -206,7 +240,7 @@ class _MawzoonAppState extends State<MawzoonApp> {
                   .withUnreleased(_offers?.lockedItems ?? const <String>{}),
               child: ReflectionScope(
                 controller: _reflections,
-                child: _withOffers(_withOrders(child!)),
+                child: _withAccount(_withOffers(_withOrders(child!))),
               ),
             ),
             child: app,
@@ -225,6 +259,17 @@ class _MawzoonAppState extends State<MawzoonApp> {
             : const OrderHomeScreen(),
       );
 
+  /// The delete row and analytics switch. Only this entrypoint builds one: the
+  /// kiosk and counter share the account sheet's code but have no account.
+  Widget _withAccount(Widget child) {
+    if (widget.accountDeleter == null && widget.analytics == null) return child;
+    return AccountScope(
+      deleter: widget.accountDeleter,
+      analytics: widget.analytics,
+      child: child,
+    );
+  }
+
   Widget _withOffers(Widget child) {
     final OffersController? offers = _offers;
     if (offers == null) return child;
@@ -232,6 +277,7 @@ class _MawzoonAppState extends State<MawzoonApp> {
       controller: offers,
       verifier: widget.phoneVerifier,
       verifiedPhone: widget.verifiedPhone,
+      online: widget.availability?.reachable,
       child: child,
     );
   }
@@ -244,6 +290,7 @@ class _MawzoonAppState extends State<MawzoonApp> {
       onMenuStale: () => unawaited(widget.availability?.refresh()),
       phoneMemory: _phones,
       tracker: _tracker,
+      history: _history,
       readyNotifier: _ready,
       child: child,
     );

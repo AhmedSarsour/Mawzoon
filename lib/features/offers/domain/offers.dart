@@ -104,14 +104,33 @@ final class DishDrop {
   final bool openToMe;
 }
 
-/// A referral reward the guest can spend: a one-use coupon the server minted.
+/// Which program minted a reward (`coupons.reward_kind`).
+enum RewardKind {
+  /// The first-order welcome deal.
+  welcome,
+
+  /// A free plate from a full stamp card.
+  stamp,
+
+  /// A friend's first order paid off.
+  referral,
+
+  /// A kind this app doesn't know yet. Still spendable like any coupon.
+  other,
+}
+
+/// A reward the guest can spend: a one-use coupon the server minted.
 final class OfferReward {
   /// Creates a reward.
   const OfferReward({
     required this.code,
     required this.value,
     required this.endsAt,
+    this.kind = RewardKind.referral,
   });
+
+  /// Which program gave it.
+  final RewardKind kind;
 
   /// The coupon code (`RW-XXXXXXXX`), owned by this guest's verified phone.
   final String code;
@@ -121,6 +140,63 @@ final class OfferReward {
 
   /// When it stops working (server clock), or null.
   final DateTime? endsAt;
+}
+
+/// The server's deal sizes, for cards shown before sign-in. A 0 means that
+/// program is switched off.
+final class OfferPrograms {
+  /// Creates the programs.
+  const OfferPrograms({
+    required this.welcome,
+    required this.welcomeDays,
+    required this.stampTarget,
+    required this.stampSignupBonus,
+    required this.stampRewardDays,
+  });
+
+  /// What the welcome deal takes off; zero = off.
+  final Money welcome;
+
+  /// How long the welcome deal lasts once minted.
+  final int welcomeDays;
+
+  /// Stamps on a new card; 0 = no stamp card.
+  final int stampTarget;
+
+  /// Stamps a new card starts with.
+  final int stampSignupBonus;
+
+  /// How long a stamp reward lasts.
+  final int stampRewardDays;
+
+  /// The welcome deal is on.
+  bool get welcomeOn => welcome > Money.zero;
+
+  /// The stamp card is on.
+  bool get stampsOn => stampTarget > 0;
+}
+
+/// A guest's stamp card.
+final class LoyaltyCard {
+  /// Creates a card.
+  const LoyaltyCard({
+    required this.stamps,
+    required this.target,
+    required this.lifetime,
+    this.rewardsEarned = 0,
+  });
+
+  /// Stamps toward the next free plate.
+  final int stamps;
+
+  /// Stamps that earn one (the card's own, fixed when it was made).
+  final int target;
+
+  /// Stamps ever earned.
+  final int lifetime;
+
+  /// Free plates earned so far.
+  final int rewardsEarned;
 }
 
 /// Everything the offer screens show, as the server sees it.
@@ -139,7 +215,15 @@ final class OffersSnapshot {
     this.bundles,
     this.maxPlates = OrderDraft.defaultMaxPlates,
     this.rewards = const <OfferReward>[],
+    this.programs,
+    this.loyalty,
   });
+
+  /// Deal sizes for the cards; null when the server is older than Module 15.
+  final OfferPrograms? programs;
+
+  /// The stamp card, or null with no verified phone.
+  final LoyaltyCard? loyalty;
 
   /// The server's clock, for anything that compares times. Never the phone's.
   final DateTime serverNow;
@@ -175,8 +259,53 @@ final class OffersSnapshot {
   /// Most plates one order holds.
   final int maxPlates;
 
-  /// Unused referral rewards, soonest to expire first.
+  /// Unused rewards of every kind, soonest to expire first. An unclaimed
+  /// welcome is not here: it exists only once the server minted it.
   final List<OfferReward> rewards;
+}
+
+/// What `claim_member_perks()` said.
+sealed class MemberPerks {
+  const MemberPerks();
+}
+
+/// No proven phone yet, so nothing to claim.
+final class PerksClosed extends MemberPerks {
+  /// Creates the answer.
+  const PerksClosed();
+}
+
+/// The welcome deal's state after a claim.
+enum WelcomeState {
+  /// Minted and unspent.
+  ready,
+
+  /// Spent already.
+  used,
+
+  /// Ran out unused.
+  expired,
+
+  /// This phone has ordered before: the deal is for new customers.
+  notNew,
+
+  /// Switched off, or an answer this app doesn't know.
+  off,
+}
+
+/// The guest has a proven phone; this is what they got.
+final class PerksOpen extends MemberPerks {
+  /// Creates the answer.
+  const PerksOpen({required this.welcome, this.welcomeReward, this.card});
+
+  /// The welcome deal's state.
+  final WelcomeState welcome;
+
+  /// The coupon, only when [welcome] is [WelcomeState.ready].
+  final OfferReward? welcomeReward;
+
+  /// The stamp card, or null when stamps are off.
+  final LoyaltyCard? card;
 }
 
 /// The guest's invitation code, from `my_referral()`.
@@ -301,6 +430,10 @@ abstract interface class OffersGateway {
 
   /// The guest's invitation code, or null when the server can't be reached.
   Future<Referral?> referral();
+
+  /// Makes the stamp card and the welcome deal once the phone is proven.
+  /// Idempotent. Null when the server can't be reached.
+  Future<MemberPerks?> claimPerks();
 }
 
 /// Where proving a phone has got to.

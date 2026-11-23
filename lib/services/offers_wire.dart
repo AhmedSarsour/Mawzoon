@@ -67,8 +67,17 @@ OffersSnapshot offersFrom(Map<String, dynamic> row) {
             final String at => DateTime.tryParse(at),
             _ => null,
           },
+          kind: rewardKindFrom(r['kind'] as String?),
         ),
     ],
+    programs: switch (row['programs']) {
+      final Map<String, dynamic> p => programsFrom(p),
+      _ => null,
+    },
+    loyalty: switch (row['loyalty']) {
+      final Map<String, dynamic> c => loyaltyFrom(c),
+      _ => null,
+    },
     drops: <DishDrop>[
       for (final Map<String, dynamic> d
           in (row['drops'] as List<dynamic>).cast<Map<String, dynamic>>())
@@ -78,6 +87,63 @@ OffersSnapshot offersFrom(Map<String, dynamic> row) {
           openToMe: d['open_to_me'] as bool,
         ),
     ],
+  );
+}
+
+/// `coupons.reward_kind`. A missing kind is a Module 14 referral reward.
+RewardKind rewardKindFrom(String? key) => switch (key) {
+      null || 'referral' => RewardKind.referral,
+      'welcome' => RewardKind.welcome,
+      'stamp' => RewardKind.stamp,
+      _ => RewardKind.other,
+    };
+
+/// `my_offers().programs`.
+OfferPrograms programsFrom(Map<String, dynamic> p) => OfferPrograms(
+      welcome: Money((p['welcome_minor_units'] as num).toInt()),
+      welcomeDays: (p['welcome_days'] as num).toInt(),
+      stampTarget: (p['stamp_target'] as num).toInt(),
+      stampSignupBonus: (p['stamp_signup_bonus'] as num).toInt(),
+      stampRewardDays: (p['stamp_reward_days'] as num).toInt(),
+    );
+
+/// A stamp card (`my_offers().loyalty`, `claim_member_perks().card`).
+LoyaltyCard loyaltyFrom(Map<String, dynamic> c) => LoyaltyCard(
+      stamps: (c['stamps'] as num).toInt(),
+      target: (c['target'] as num).toInt(),
+      lifetime: (c['lifetime'] as num?)?.toInt() ?? 0,
+      rewardsEarned: (c['rewards_earned'] as num?)?.toInt() ?? 0,
+    );
+
+/// `claim_member_perks()`'s answer.
+MemberPerks memberPerksFrom(Map<String, dynamic> row) {
+  if (row['eligible'] != true) return const PerksClosed();
+  final WelcomeState welcome = switch (row['welcome']) {
+    'ready' => WelcomeState.ready,
+    'used' => WelcomeState.used,
+    'expired' => WelcomeState.expired,
+    'not_new' => WelcomeState.notNew,
+    _ => WelcomeState.off,
+  };
+  return PerksOpen(
+    welcome: welcome,
+    welcomeReward: switch (row['welcome_coupon']) {
+      final Map<String, dynamic> k when welcome == WelcomeState.ready =>
+        OfferReward(
+          code: k['code'] as String,
+          value: Money((k['value'] as num).toInt()),
+          endsAt: switch (k['ends_at']) {
+            final String at => DateTime.tryParse(at),
+            _ => null,
+          },
+          kind: RewardKind.welcome,
+        ),
+      _ => null,
+    },
+    card: switch (row['card']) {
+      final Map<String, dynamic> c => loyaltyFrom(c),
+      _ => null,
+    },
   );
 }
 

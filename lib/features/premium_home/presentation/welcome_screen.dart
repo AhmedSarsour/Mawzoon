@@ -5,6 +5,7 @@ import '../../../core/nutrition/portion_scale.dart';
 import '../../../ui_primitives/motion/motion.dart';
 import '../../../ui_primitives/text/mawzoon_text.dart';
 import '../../../ui_primitives/theme/theme_context.dart';
+import '../../account/presentation/account_scope.dart';
 import '../../curated_menu/data/signature_plate_catalog.dart';
 import 'real_plate.dart';
 
@@ -133,6 +134,21 @@ class WelcomeScreen extends StatelessWidget {
                     color: context.colors.inkSoft,
                     textAlign: TextAlign.center,
                   ),
+                  // Disclosure (Module 16 U3). Only where the switch exists, so
+                  // the shared kiosk never promises a setting it doesn't have.
+                  if (AccountScope.maybeOf(context)?.analytics != null) ...<Widget>[
+                    SizedBox(height: context.space.tight),
+                    MawzoonText(
+                      ar
+                          ? 'نعدّ استخدام التطبيق دون اسمك أو رقمك لنحسّنه. يمكنك إيقافه من حسابي.'
+                          : 'We count how the app is used, without your name or '
+                              'number, to improve it. Turn it off in My account.',
+                      key: const ValueKey<String>('welcome.analytics'),
+                      style: context.type.caption,
+                      color: context.colors.inkFaint,
+                      textAlign: TextAlign.center,
+                    ),
+                  ],
                 ],
               ),
             ),

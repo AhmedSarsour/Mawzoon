@@ -41,6 +41,10 @@ dependencies:
   # added packages (cross_file, fixnum, uuid, win32, ffi_leak_tracker), nothing
   # existing moved.
   share_plus: 13.3.1
+  # Module 16 U1: opens the privacy policy and terms in the system browser. Pinned
+  # exact to 6.3.3, the version share_plus already resolved on Flutter 3.41.7, so
+  # nothing new downloads and nothing existing moves.
+  url_launcher: 6.3.3
 
 dev_dependencies:
   flutter_test:

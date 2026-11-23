@@ -16,11 +16,13 @@ import '../../../ui_primitives/text/mawzoon_text.dart';
 import '../../../services/idempotency_key.dart';
 import '../../../ui_primitives/theme/theme_context.dart';
 import '../../offers/application/offers_controller.dart';
+import '../../offers/domain/deal_copy.dart';
 import '../../offers/domain/offer_copy.dart';
 import '../../offers/domain/offer_rules.dart';
 import '../../offers/domain/offers.dart';
 import '../../offers/presentation/offers_scope.dart';
-import '../../offers/presentation/phone_verify_sheet.dart';
+import '../../account/presentation/privacy_notice.dart';
+import '../../offers/presentation/verify_flow.dart';
 import '../../curated_menu/domain/signature_match.dart';
 import '../../curated_menu/domain/signature_plate.dart';
 import '../../plate_builder/domain/plate_selection.dart';
@@ -41,7 +43,17 @@ final class CheckoutResult {
     this.openOrderId,
     this.addPlate = false,
     this.emptied = false,
+    this.rewardDeclined = false,
+    this.wonKind,
   });
+
+  /// What the winning discount was when it was a welcome / stamp reward; the
+  /// receipt needs to know a stamp plate was free.
+  final RewardKind? wonKind;
+
+  /// The guest took the auto-applied reward off. Kept for this cart only, so
+  /// reopening the sheet after "add a plate" doesn't put it back.
+  final bool rewardDeclined;
 
   /// The order as the guest confirmed it.
   final OrderDraft draft;
@@ -77,6 +89,8 @@ Future<CheckoutResult?> showCheckoutSheet(
   bool offerDelivery = LaunchSwitches.delivery,
   bool offerCard = LaunchSwitches.cardPayment,
   bool allowAddPlate = true,
+  LocalizedText? notice,
+  bool rewardDeclined = false,
 }) {
   return showModalBottomSheet<CheckoutResult>(
     context: context,
@@ -92,6 +106,8 @@ Future<CheckoutResult?> showCheckoutSheet(
         offerDelivery: offerDelivery,
         offerCard: offerCard,
         allowAddPlate: allowAddPlate,
+        notice: notice,
+        rewardDeclined: rewardDeclined,
       ),
     ),
   );
@@ -117,8 +133,16 @@ class CheckoutSheet extends StatefulWidget {
     this.offerDelivery = LaunchSwitches.delivery,
     this.offerCard = LaunchSwitches.cardPayment,
     this.allowAddPlate = true,
+    this.notice,
+    this.rewardDeclined = false,
     super.key,
   });
+
+  /// One line above the cart, e.g. plates "order again" could not rebuild.
+  final LocalizedText? notice;
+
+  /// The guest already removed the auto-applied reward from this cart.
+  final bool rewardDeclined;
 
   /// The plates being ordered, in cart order.
   final List<PlateSelection> plates;
@@ -188,6 +212,14 @@ class _CheckoutSheetState extends State<CheckoutSheet> {
   bool _couponNoteIsError = false;
   bool _askedOffers = false;
 
+  /// The guest took the welcome / stamp reward off this cart: don't put it
+  /// back by itself (the tap chip stays, to undo).
+  late bool _rewardDeclined = widget.rewardDeclined;
+
+  /// The reward code the sheet already tried to apply by itself, so a refusal
+  /// or a removal is never retried in a loop.
+  String? _autoTried;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -197,6 +229,42 @@ class _CheckoutSheetState extends State<CheckoutSheet> {
       _askedOffers = true;
       offers.load();
     }
+    _maybeAutoApply(OffersScope.maybeOf(context)?.controller);
+  }
+
+  /// Puts the best welcome / stamp reward in the coupon slot with no tap. It
+  /// is an ordinary coupon code: the server still checks it and picks the one
+  /// best discount. Quiet on refusal (the tap chip is still there).
+  void _maybeAutoApply(OffersController? offers) {
+    final OffersSnapshot? snap = offers?.snapshot;
+    final DateTime? now = offers?.serverNow;
+    if (offers == null ||
+        snap == null ||
+        now == null ||
+        _rewardDeclined ||
+        _checkingCoupon ||
+        _draft.couponCode != null) {
+      return;
+    }
+    final OfferReward? reward = autoReward(snap, now);
+    if (reward == null || reward.code == _autoTried) return;
+    _autoTried = reward.code;
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted) return;
+      setState(() => _checkingCoupon = true);
+      final CouponCheck? check = await offers.checkCoupon(reward.code);
+      if (!mounted) return;
+      setState(() {
+        _checkingCoupon = false;
+        if (check is CouponAccepted && _draft.couponCode == null) {
+          _couponTerms = check.terms;
+          _couponNote = null;
+        }
+      });
+      if (check is CouponAccepted && _draft.couponCode == null) {
+        _update(_draft.withCoupon(reward.code), haptic: false);
+      }
+    });
   }
 
   @override
@@ -227,9 +295,8 @@ class _CheckoutSheetState extends State<CheckoutSheet> {
     if (check is CouponRefused &&
         check.reason == CouponRefusal.phoneUnverified &&
         scope.verifier != null) {
-      final String? phone = await showPhoneVerifySheet(
+      final String? phone = await verifyPhoneAndClaim(
         context,
-        verifier: scope.verifier!,
         reason: const LocalizedText(
           ar: 'نؤكد رقمك مرة واحدة حتى لا يُستخدم الكوبون مرتين',
           en: "We confirm your number once so a coupon can't be used twice",
@@ -240,7 +307,6 @@ class _CheckoutSheetState extends State<CheckoutSheet> {
         setState(() => _checkingCoupon = false);
         return;
       }
-      await offers.load();
       check = await offers.checkCoupon(code);
       if (!mounted) return;
     }
@@ -268,12 +334,28 @@ class _CheckoutSheetState extends State<CheckoutSheet> {
   }
 
   void _removeCoupon() {
+    final OffersSnapshot? snap =
+        OffersScope.peek(context)?.controller.snapshot;
+    final RewardKind? kind = _appliedKind(snap);
+    if (kind == RewardKind.welcome || kind == RewardKind.stamp) {
+      _rewardDeclined = true;
+    }
     _couponText.clear();
     setState(() {
       _couponTerms = null;
       _couponNote = null;
     });
     _update(_draft.withCoupon(null));
+  }
+
+  /// What kind of reward the coupon in the slot is, or null for a typed code.
+  RewardKind? _appliedKind(OffersSnapshot? snap) {
+    final String? code = _draft.couponCode;
+    if (code == null || snap == null) return null;
+    for (final OfferReward r in snap.rewards) {
+      if (r.code == code) return r.kind;
+    }
+    return null;
   }
 
   /// Typing is not a choice: no haptic per keystroke.
@@ -298,7 +380,7 @@ class _CheckoutSheetState extends State<CheckoutSheet> {
     final OrderDraft? next = _draft.withoutPlate(index);
     if (next == null) {
       MawzoonHaptics.selection();
-      Navigator.of(context).pop(CheckoutResult(draft: _draft, emptied: true));
+      Navigator.of(context).pop(CheckoutResult(rewardDeclined: _rewardDeclined, draft: _draft, emptied: true));
       return;
     }
     _update(next);
@@ -307,7 +389,7 @@ class _CheckoutSheetState extends State<CheckoutSheet> {
   /// Back to the builder for one more plate; the plates so far travel back.
   void _addPlate() {
     MawzoonHaptics.selection();
-    Navigator.of(context).pop(CheckoutResult(draft: _draft, addPlate: true));
+    Navigator.of(context).pop(CheckoutResult(rewardDeclined: _rewardDeclined, draft: _draft, addPlate: true));
   }
 
   /// A reward from the offers snapshot goes into the coupon field and is
@@ -331,7 +413,7 @@ class _CheckoutSheetState extends State<CheckoutSheet> {
     });
     MawzoonHaptics.medium();
     if (scope == null) {
-      Navigator.of(context).pop(CheckoutResult(draft: _draft));
+      Navigator.of(context).pop(CheckoutResult(rewardDeclined: _rewardDeclined, draft: _draft));
       return;
     }
 
@@ -342,8 +424,17 @@ class _CheckoutSheetState extends State<CheckoutSheet> {
     if (!mounted) return;
     switch (outcome) {
       case OrderPlaced():
+        // The server's word on which discount won, not the preview's.
+        final RewardKind? won = outcome.discountSource == DiscountSource.coupon
+            ? _appliedKind(OffersScope.peek(context)?.controller.snapshot)
+            : null;
         Navigator.of(context).pop(
-          CheckoutResult(draft: _draft, placed: outcome),
+          CheckoutResult(
+            rewardDeclined: _rewardDeclined,
+            draft: _draft,
+            placed: outcome,
+            wonKind: won,
+          ),
         );
       case OrderRefused(retryable: true):
         setState(() {
@@ -356,7 +447,7 @@ class _CheckoutSheetState extends State<CheckoutSheet> {
           :final String openOrderId,
         ):
         Navigator.of(context).pop(
-          CheckoutResult(draft: _draft, openOrderId: openOrderId),
+          CheckoutResult(rewardDeclined: _rewardDeclined, draft: _draft, openOrderId: openOrderId),
         );
       case OrderRefused(
           reason: RefusalReason.couponInvalid || RefusalReason.phoneUnverified,
@@ -398,8 +489,8 @@ class _CheckoutSheetState extends State<CheckoutSheet> {
   @override
   Widget build(BuildContext context) {
     final AppLanguage language = context.appLanguage;
-    final OffersSnapshot? offers = OffersScope.maybeOf(context)?.controller
-        .snapshot;
+    final OffersSnapshot? offers =
+        OffersScope.maybeOf(context)?.controller.snapshot;
     final OrderPreview preview = previewOrder(
       _draft,
       offers: offers,
@@ -408,11 +499,44 @@ class _CheckoutSheetState extends State<CheckoutSheet> {
     final int maxPlates = offers?.maxPlates ?? OrderDraft.defaultMaxPlates;
     final bool canAdd =
         widget.allowAddPlate && _draft.plates.length < maxPlates;
-    final OfferReward? reward = _draft.couponCode == null &&
-            offers != null &&
-            offers.rewards.isNotEmpty
-        ? offers.rewards.first
-        : null;
+    final DateTime? serverNow =
+        OffersScope.maybeOf(context)?.controller.serverNow;
+    final RewardKind? appliedKind = _appliedKind(offers);
+    // The coupon in the slot only names itself when it really won the discount.
+    final RewardKind? wonKind =
+        preview.discount.source == DiscountSource.coupon ? appliedKind : null;
+    final OfferReward? auto = offers == null || serverNow == null
+        ? null
+        : autoReward(offers, serverNow);
+    // The tap chip: a reward the guest can still add. While the sheet is about
+    // to apply one by itself, no chip flashes first.
+    final bool autoPending =
+        auto != null && !_rewardDeclined && auto.code != _autoTried;
+    OfferReward? reward;
+    if (_draft.couponCode == null &&
+        !_checkingCoupon &&
+        !autoPending &&
+        offers != null &&
+        offers.rewards.isNotEmpty) {
+      for (final OfferReward r in offers.rewards) {
+        final bool autoKind =
+            r.kind == RewardKind.welcome || r.kind == RewardKind.stamp;
+        if (!autoKind || _rewardDeclined || r.code == _autoTried) {
+          reward = r;
+          break;
+        }
+      }
+    }
+    final OfferReward? tapReward = reward;
+    final String? stampNote = stampLine(
+      card: offers?.loyalty,
+      earned: stampsEarned(
+        plates: _draft.plates.length,
+        creditPlates: preview.discount.creditPlates,
+        redeemsStampReward: wonKind == RewardKind.stamp,
+      ),
+      language: language,
+    );
 
     return Padding(
       padding: EdgeInsetsDirectional.symmetric(
@@ -441,6 +565,18 @@ class _CheckoutSheetState extends State<CheckoutSheet> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
                     children: <Widget>[
+                      if (widget.notice != null)
+                        Padding(
+                          padding: EdgeInsetsDirectional.only(
+                            bottom: context.space.snug,
+                          ),
+                          child: MawzoonText(
+                            widget.notice!.resolve(language),
+                            key: const ValueKey<String>('checkout.notice'),
+                            style: context.type.caption,
+                            color: context.colors.ember,
+                          ),
+                        ),
                       if (_cartMode)
                         _CartList(
                           plates: _draft.plates,
@@ -510,13 +646,13 @@ class _CheckoutSheetState extends State<CheckoutSheet> {
                       // means no offer UI, and the guest pays the full price.
                       if (offers != null) ...<Widget>[
                         SizedBox(height: context.space.loose),
-                        if (reward != null)
+                        if (tapReward != null)
                           _RewardChip(
-                            reward: reward,
+                            reward: tapReward,
                             now: OffersScope.maybeOf(context)
                                 ?.controller
                                 .serverNow,
-                            onUse: () => _useReward(reward.code),
+                            onUse: () => _useReward(tapReward.code),
                           ),
                         _CouponSection(
                           open: _couponOpen,
@@ -529,6 +665,7 @@ class _CheckoutSheetState extends State<CheckoutSheet> {
                           outbid: _draft.couponCode != null &&
                               preview.discount.source !=
                                   DiscountSource.coupon,
+                          rewardKind: appliedKind,
                           onOpen: () => setState(() => _couponOpen = true),
                           onApply: _applyCoupon,
                           onRemove: _removeCoupon,
@@ -546,6 +683,7 @@ class _CheckoutSheetState extends State<CheckoutSheet> {
                         breakdown: _draft.price,
                         preview: preview,
                         plates: _draft.plates.length,
+                        rewardKind: wonKind,
                       ),
                       SizedBox(height: context.space.base),
                     ],
@@ -558,6 +696,7 @@ class _CheckoutSheetState extends State<CheckoutSheet> {
                 placing: _placing,
                 refusal: _refusal,
                 retryNotice: _retryNotice,
+                stampNote: stampNote,
                 onPlace: _place,
                 language: language,
               ),
@@ -1355,7 +1494,12 @@ class _PriceLines extends StatelessWidget {
     required this.breakdown,
     required this.preview,
     required this.plates,
+    this.rewardKind,
   });
+
+  /// What the coupon is when it won the discount (a welcome or stamp reward
+  /// names itself); null for a typed code or when another discount won.
+  final RewardKind? rewardKind;
 
   final PriceBreakdown breakdown;
 
@@ -1385,6 +1529,7 @@ class _PriceLines extends StatelessWidget {
                 preview.discount.source,
                 plates: plates,
                 creditPlates: preview.discount.creditPlates,
+                rewardKind: rewardKind,
               ),
               Money(-preview.discount.amount.minorUnits),
               true,
@@ -1435,7 +1580,11 @@ class _CouponSection extends StatelessWidget {
     required this.onOpen,
     required this.onApply,
     required this.onRemove,
+    this.rewardKind,
   });
+
+  /// What the applied coupon is, when it is one of the guest's rewards.
+  final RewardKind? rewardKind;
 
   final bool open;
   final TextEditingController controller;
@@ -1462,14 +1611,26 @@ class _CouponSection extends StatelessWidget {
             children: <Widget>[
               Icon(Icons.sell_outlined, size: 18, color: context.colors.olive),
               SizedBox(width: context.space.snug),
-              Directionality(
-                textDirection: TextDirection.ltr,
-                child: Text(
-                  applied!,
-                  style: context.type.capsuleLabel
-                      .copyWith(color: context.colors.ink),
+              if (rewardKind == RewardKind.welcome ||
+                  rewardKind == RewardKind.stamp)
+                MawzoonText(
+                  discountLabel(
+                    DiscountSource.coupon,
+                    rewardKind: rewardKind,
+                  ).resolve(language),
+                  key: const ValueKey<String>('coupon.reward'),
+                  style: context.type.capsuleLabel,
+                  color: context.colors.ink,
+                )
+              else
+                Directionality(
+                  textDirection: TextDirection.ltr,
+                  child: Text(
+                    applied!,
+                    style: context.type.capsuleLabel
+                        .copyWith(color: context.colors.ink),
+                  ),
                 ),
-              ),
               SizedBox(width: context.space.snug),
               Expanded(
                 child: MawzoonText(
@@ -1499,10 +1660,15 @@ class _CouponSection extends StatelessWidget {
           ),
           if (outbid)
             MawzoonText(
-              ar
-                  ? 'خصم واحد لكل طلب، واخترنا لك الأوفر. لن يُستهلك الكوبون'
-                  : 'One discount per order, and we picked the better one. '
-                      'The coupon is not used up',
+              rewardKind != null
+                  ? (ar
+                      ? 'خصم واحد لكل طلب، واخترنا لك الأوفر. مكافأتك محفوظة لطلب قادم'
+                      : 'One discount per order, and we picked the better one. '
+                          'Your reward is kept for a later order')
+                  : ar
+                      ? 'خصم واحد لكل طلب، واخترنا لك الأوفر. لن يُستهلك الكوبون'
+                      : 'One discount per order, and we picked the better one. '
+                          'The coupon is not used up',
               style: context.type.caption,
               color: context.colors.inkSoft,
             ),
@@ -1661,7 +1827,11 @@ class _ConfirmBar extends StatelessWidget {
     required this.language,
     this.refusal,
     this.retryNotice,
+    this.stampNote,
   });
+
+  /// "This order adds you a stamp · 6 of 8", or null when it adds none.
+  final String? stampNote;
 
   final OrderDraft draft;
 
@@ -1711,7 +1881,12 @@ class _ConfirmBar extends StatelessWidget {
               ),
             ],
           ),
-          SizedBox(height: context.space.base),
+          // The notice goes where details are asked for: delivery takes an
+          // address and a phone. Pickup (and the shared kiosk) asks for neither.
+          if (draft.mode == FulfilmentMode.delivery)
+            const PrivacyNotice()
+          else
+            SizedBox(height: context.space.base),
           TactileFeedbackWell(
             onPressed: ready ? onPlace : null,
             enabled: ready,
@@ -1745,6 +1920,17 @@ class _ConfirmBar extends StatelessWidget {
               ),
             ),
           ),
+          if (stampNote != null)
+            Padding(
+              padding: EdgeInsetsDirectional.only(top: context.space.snug),
+              child: MawzoonText(
+                stampNote!,
+                key: const ValueKey<String>('checkout.stamp'),
+                style: context.type.caption,
+                color: context.colors.inkSoft,
+                textAlign: TextAlign.center,
+              ),
+            ),
         ],
       ),
     );

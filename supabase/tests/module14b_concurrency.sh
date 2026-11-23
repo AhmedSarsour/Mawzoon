@@ -24,6 +24,12 @@ update public.offer_settings set referral_monthly_cap = $CAP;
 delete from public.coupons where reward_for_order in (select id from public.orders where customer_id in ($USERS));
 delete from public.credit_events where lot_id in (select id from public.credit_lots where customer_id in ($USERS));
 delete from public.coupon_redemptions where order_id in (select id from public.orders where customer_id in ($USERS));
+-- Module 15: stamp cards and rewards of these test phones.
+delete from public.loyalty_events where card_id in (select id from public.loyalty_cards
+  where phone in (select phone from auth.users where id in ($USERS)));
+delete from public.loyalty_cards where phone in (select phone from auth.users where id in ($USERS));
+delete from public.coupons where reward_kind in ('welcome', 'stamp')
+  and owner_phone in (select phone from auth.users where id in ($USERS));
 delete from public.coupons where code = 'ZZM14BREF';
 delete from public.payments where order_id in (select id from public.orders where customer_id in ($USERS));
 delete from public.orders where customer_id in ($USERS);

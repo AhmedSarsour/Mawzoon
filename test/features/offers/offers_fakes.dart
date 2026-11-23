@@ -76,6 +76,8 @@ OffersSnapshot snapshot({
   List<DishDrop> drops = const <DishDrop>[],
   BundlePrices? bundles,
   List<OfferReward> rewards = const <OfferReward>[],
+  OfferPrograms? programs,
+  LoyaltyCard? loyalty,
   DateTime? now,
 }) =>
     OffersSnapshot(
@@ -90,6 +92,8 @@ OffersSnapshot snapshot({
       drops: drops,
       bundles: bundles,
       rewards: rewards,
+      programs: programs,
+      loyalty: loyalty,
     );
 
 /// An [OffersGateway] with scripted answers and a call log.
@@ -99,6 +103,8 @@ final class FakeOffers implements OffersGateway {
   OffersSnapshot? snap;
   CouponCheck? coupon;
   Referral? referralAnswer;
+  MemberPerks? perks;
+  int claims = 0;
   bool pauseOk = true;
   bool resumeOk = true;
   int loads = 0;
@@ -138,6 +144,16 @@ final class FakeOffers implements OffersGateway {
     calls.add('referral');
     return referralAnswer;
   }
+
+  @override
+  Future<MemberPerks?> claimPerks() async {
+    claims++;
+    onClaim?.call();
+    return perks;
+  }
+
+  /// Runs once per claim; lets a test change what the next load says.
+  void Function()? onClaim;
 }
 
 /// A [PhoneVerifier] with scripted answers.
@@ -179,6 +195,8 @@ Widget offersApp({
   ThemeMode mode = ThemeMode.dark,
   bool reducedMotion = false,
   bool planSales = true,
+  ValueNotifier<bool>? online,
+  Widget Function(Widget app)? wrap,
 }) =>
     MaterialApp(
       theme: AppTheme.light(fonts: fonts),
@@ -188,13 +206,14 @@ Widget offersApp({
       supportedLocales: mawzoonSupportedLocales,
       localizationsDelegates: mawzoonLocalizationsDelegates,
       builder: (BuildContext context, Widget? app) {
-        Widget child = app!;
+        Widget child = wrap == null ? app! : wrap(app!);
         if (controller != null) {
           child = OffersScope(
             controller: controller,
             verifier: verifier,
             verifiedPhone: verifiedPhone,
             planSales: planSales,
+            online: online,
             child: child,
           );
         }

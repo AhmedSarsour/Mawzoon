@@ -61,3 +61,58 @@ String arabicPlates(int n) => arabicCounted(
       few: 'أطباق',
       many: 'طبقًا',
     );
+
+/// How many stamps: `ختم واحد`, `ختمان`, `3 أختام`, `11 ختمًا`.
+String arabicStamps(int n) => arabicCounted(
+      n,
+      one: 'ختم واحد',
+      two: 'ختمان',
+      few: 'أختام',
+      many: 'ختمًا',
+    );
+
+/// Stamps after a verb or preposition (`يضيف لك …`, `بـ …`): the dual takes
+/// its oblique form. `ختم واحد`, `ختمين`, `3 أختام`, `11 ختمًا`.
+String arabicStampsOblique(int n) => arabicCounted(
+      n,
+      one: 'ختم واحد',
+      two: 'ختمين',
+      few: 'أختام',
+      many: 'ختمًا',
+    );
+
+/// How many orders: `طلب واحد`, `طلبان`, `3 طلبات`, `11 طلبًا`.
+String arabicOrders(int n) => arabicCounted(
+      n,
+      one: 'طلب واحد',
+      two: 'طلبان',
+      few: 'طلبات',
+      many: 'طلبًا',
+    );
+
+/// How many people: `شخص واحد`, `شخصان`, `3 أشخاص`, `11 شخصًا`.
+String arabicPeople(int n) => arabicCounted(
+      n,
+      one: 'شخص واحد',
+      two: 'شخصان',
+      few: 'أشخاص',
+      many: 'شخصًا',
+    );
+
+/// How many customers: `زبون واحد`, `زبونان`, `3 زبائن`, `11 زبونًا`.
+String arabicCustomers(int n) => arabicCounted(
+      n,
+      one: 'زبون واحد',
+      two: 'زبونان',
+      few: 'زبائن',
+      many: 'زبونًا',
+    );
+
+/// How many tickets: `تذكرة واحدة`, `تذكرتان`, `3 تذاكر`, `11 تذكرة`.
+String arabicTickets(int n) => arabicCounted(
+      n,
+      one: 'تذكرة واحدة',
+      two: 'تذكرتان',
+      few: 'تذاكر',
+      many: 'تذكرة',
+    );

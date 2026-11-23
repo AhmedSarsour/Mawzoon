@@ -209,10 +209,15 @@ String couponWorth(CouponTerms terms, AppLanguage language) {
 /// The checkout line for a discount, naming where it came from. [plates] is
 /// how many plates the order has (it names Duo or Family); [creditPlates] is
 /// how many came off a plan.
+///
+/// [rewardKind] is what the applied coupon is when [source] is the coupon: a
+/// welcome or stamp reward names itself, so the line reads like what the guest
+/// was promised. It is only passed when that coupon actually won the discount.
 LocalizedText discountLabel(
   DiscountSource source, {
   int plates = 2,
   int creditPlates = 1,
+  RewardKind? rewardKind,
 }) =>
     switch (source) {
       DiscountSource.credit => LocalizedText(
@@ -223,10 +228,17 @@ LocalizedText discountLabel(
           ar: 'خصم البطاقة',
           en: 'Card discount',
         ),
-      DiscountSource.coupon => const LocalizedText(
-          ar: 'خصم الكوبون',
-          en: 'Coupon',
-        ),
+      DiscountSource.coupon => switch (rewardKind) {
+          RewardKind.welcome => const LocalizedText(
+              ar: 'هدية الترحيب',
+              en: 'Welcome gift',
+            ),
+          RewardKind.stamp => const LocalizedText(
+              ar: 'طبقك المجاني من الأختام',
+              en: 'Your free stamp-card plate',
+            ),
+          _ => const LocalizedText(ar: 'خصم الكوبون', en: 'Coupon'),
+        },
       // Duo for 2-3 plates, Family from 4 (the server prices a Family per 4).
       DiscountSource.bundle => plates >= 4
           ? const LocalizedText(ar: 'سعر العائلة', en: 'Family price')

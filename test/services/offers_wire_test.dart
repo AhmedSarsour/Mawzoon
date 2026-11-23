@@ -191,4 +191,134 @@ void main() {
     });
   });
 
+
+  group('Module 15: programs, loyalty, reward kinds, perks', () {
+    final Map<String, dynamic> m15 = <String, dynamic>{
+      ...row,
+      'programs': <String, dynamic>{
+        'welcome_minor_units': 2000,
+        'welcome_days': 14,
+        'stamp_target': 6,
+        'stamp_signup_bonus': 2,
+        'stamp_reward_days': 45,
+      },
+      'loyalty': <String, dynamic>{
+        'stamps': 3,
+        'target': 6,
+        'lifetime': 9,
+        'rewards_earned': 1,
+      },
+      'rewards': <Map<String, dynamic>>[
+        <String, dynamic>{
+          'code': 'WL-AAAA',
+          'value': 2000,
+          'ends_at': null,
+          'kind': 'welcome',
+        },
+        <String, dynamic>{
+          'code': 'ST-BBBB',
+          'value': 4900,
+          'ends_at': null,
+          'kind': 'stamp',
+        },
+        <String, dynamic>{'code': 'RW-CCCC', 'value': 1500, 'ends_at': null},
+        <String, dynamic>{
+          'code': 'XX-DDDD',
+          'value': 100,
+          'ends_at': null,
+          'kind': 'brand_new',
+        },
+      ],
+    };
+
+    test('programs come from the server, never fixed numbers', () {
+      final OfferPrograms p = offersFrom(m15).programs!;
+      expect(p.welcome, const Money(2000));
+      expect(p.welcomeDays, 14);
+      expect(p.stampTarget, 6);
+      expect(p.stampSignupBonus, 2);
+      expect(p.stampRewardDays, 45);
+    });
+
+    test('the stamp card is read', () {
+      final LoyaltyCard c = offersFrom(m15).loyalty!;
+      expect((c.stamps, c.target, c.lifetime, c.rewardsEarned), (3, 6, 9, 1));
+    });
+
+    test('an answer without them has no programs and no card', () {
+      final OffersSnapshot s = offersFrom(row);
+      expect(s.programs, isNull);
+      expect(s.loyalty, isNull);
+    });
+
+    test('0 means off', () {
+      final OfferPrograms p = programsFrom(<String, dynamic>{
+        'welcome_minor_units': 0,
+        'welcome_days': 30,
+        'stamp_target': 0,
+        'stamp_signup_bonus': 1,
+        'stamp_reward_days': 60,
+      });
+      expect(p.welcomeOn, isFalse);
+      expect(p.stampsOn, isFalse);
+    });
+
+    test('reward kinds: known, missing is referral, unknown is other', () {
+      expect(
+        offersFrom(m15).rewards.map((OfferReward r) => r.kind),
+        <RewardKind>[
+          RewardKind.welcome,
+          RewardKind.stamp,
+          RewardKind.referral,
+          RewardKind.other,
+        ],
+      );
+    });
+
+    test('claim_member_perks: no phone yet', () {
+      expect(
+        memberPerksFrom(<String, dynamic>{
+          'eligible': false,
+          'reason': 'phone_unverified',
+        }),
+        isA<PerksClosed>(),
+      );
+    });
+
+    test('claim_member_perks: welcome ready carries the coupon and the card',
+        () {
+      final PerksOpen p = memberPerksFrom(<String, dynamic>{
+        'eligible': true,
+        'welcome': 'ready',
+        'welcome_coupon': <String, dynamic>{
+          'code': 'WL-AAAA',
+          'value': 1500,
+          'ends_at': '2026-12-01T10:00:00+00:00',
+        },
+        'card': <String, dynamic>{
+          'stamps': 1,
+          'target': 8,
+          'lifetime': 1,
+          'rewards_earned': 0,
+        },
+      }) as PerksOpen;
+      expect(p.welcome, WelcomeState.ready);
+      expect(p.welcomeReward!.code, 'WL-AAAA');
+      expect(p.welcomeReward!.kind, RewardKind.welcome);
+      expect(p.welcomeReward!.value, const Money(1500));
+      expect(p.card!.stamps, 1);
+    });
+
+    test('claim_member_perks: not_new keeps the card and no coupon', () {
+      final PerksOpen p = memberPerksFrom(<String, dynamic>{
+        'eligible': true,
+        'welcome': 'not_new',
+        'welcome_coupon': null,
+        'card': <String, dynamic>{'stamps': 1, 'target': 8, 'lifetime': 1},
+      }) as PerksOpen;
+      expect(p.welcome, WelcomeState.notNew);
+      expect(p.welcomeReward, isNull);
+      expect(p.card!.target, 8);
+    });
+  });
 }

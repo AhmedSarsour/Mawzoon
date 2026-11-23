@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 import '../application/offers_controller.dart';
@@ -15,6 +16,7 @@ class OffersScope extends InheritedNotifier<OffersController> {
     required super.child,
     this.verifier,
     this.verifiedPhone,
+    this.online,
     bool? planSales,
     super.key,
   })  : _planSales = planSales,
@@ -32,6 +34,10 @@ class OffersScope extends InheritedNotifier<OffersController> {
   /// The account's proven phone (`+972…`), or null. Shown to the guest as
   /// "the number to give the cashier".
   final String? Function()? verifiedPhone;
+
+  /// Whether the server answers right now. Null: assume yes. The deals screen
+  /// greys "confirm my number" while this is false.
+  final ValueListenable<bool>? online;
 
   /// The nearest scope without listening, or null.
   static OffersScope? peek(BuildContext context) =>

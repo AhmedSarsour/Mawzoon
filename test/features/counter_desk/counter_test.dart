@@ -386,6 +386,9 @@ final class _NoOffers implements OffersGateway {
 
   @override
   Future<Referral?> referral() async => null;
+
+  @override
+  Future<MemberPerks?> claimPerks() async => null;
 }
 
 final class _SignedOut implements StaffAuth {

@@ -8,7 +8,9 @@ import 'features/kitchen_display/application/kitchen_board_controller.dart';
 import 'features/staff_auth/domain/staff_auth.dart';
 import 'features/staff_auth/presentation/staff_gate.dart';
 import 'features/kitchen_display/presentation/kitchen_board_screen.dart';
+import 'services/server_menu_availability.dart';
 import 'services/supabase_kitchen_feed.dart';
+import 'services/supabase_prep.dart';
 import 'services/supabase_service.dart';
 import 'services/supabase_staff_auth.dart';
 import 'ui_primitives/theme/theme.dart';
@@ -138,13 +140,21 @@ class _LiveBoardState extends State<_LiveBoard> {
   late final KitchenBoardController _board =
       KitchenBoardController(feed: SupabaseKitchenFeed());
 
+  /// Stock levels for the low-stock strip. Staff may call menu_availability.
+  late final ServerMenuAvailability _stock = ServerMenuAvailability()..start();
+
   @override
   void dispose() {
     _board.dispose();
+    _stock.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) =>
-      KitchenBoardScreen(controller: _board);
+      KitchenBoardScreen(
+        controller: _board,
+        availability: _stock,
+        prep: SupabasePrep(),
+      );
 }

@@ -23,6 +23,8 @@ import '../../mindful_satiety/domain/reflection_journal.dart';
 import '../../mindful_satiety/domain/satiety_insight.dart';
 import '../../mindful_satiety/presentation/reflection_sheet.dart';
 import '../../mindful_satiety/presentation/reflection_surfaces.dart';
+import '../../offers/presentation/deals_entry.dart';
+import '../../offers/presentation/deals_screen.dart';
 import '../../plate_builder/application/plate_builder_controller.dart';
 import '../../plate_builder/domain/plate_builder_event.dart';
 import '../../plate_builder/domain/plate_builder_state.dart';
@@ -195,6 +197,22 @@ class _OrderHomeScreenState extends State<OrderHomeScreen>
                 );
                 return Column(
                   children: <Widget>[
+                    // Deals and account: the same two entries as the premium
+                    // home's top bar, on the builder home when it is the one on.
+                    Align(
+                      alignment: AlignmentDirectional.centerEnd,
+                      child: Padding(
+                        padding: EdgeInsetsDirectional.only(
+                          end: context.space.screenGutter,
+                        ),
+                        child: DealsAccountActions(
+                          // This home sells one plate at a time: no bundle tile.
+                          canBundle: false,
+                          onDealsExit: (DealsExit exit) {},
+                          onAccount: () => unawaited(openAccount()),
+                        ),
+                      ),
+                    ),
                     if (reflections?.askable != null)
                       Padding(
                         padding: EdgeInsetsDirectional.fromSTEB(

@@ -39,6 +39,9 @@ abstract final class OfferMotion {
   /// Delay before the first token pops.
   static const Duration tokenLead = Duration(milliseconds: 300);
 
+  /// How long a freshly earned stamp takes to pop in (plays once).
+  static const Duration stampPop = Duration(milliseconds: 900);
+
   /// How long a cutout takes to fade when the selected plan changes.
   static const Duration crossFade = Duration(milliseconds: 500);
 }

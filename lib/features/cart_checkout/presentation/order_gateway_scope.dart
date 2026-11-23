@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 
+import '../../account/domain/past_order.dart';
 import '../../order_tracking/domain/ready_notice.dart';
 import '../../order_tracking/domain/tracked_order.dart';
 import '../domain/guest_phone.dart';
@@ -17,6 +18,7 @@ class OrderGatewayScope extends InheritedWidget {
     this.onMenuStale,
     this.phoneMemory,
     this.tracker,
+    this.history,
     this.readyNotifier,
     this.onOrderFinished,
     super.key,
@@ -30,6 +32,9 @@ class OrderGatewayScope extends InheritedWidget {
 
   /// Reads and cancels the guest's own orders (receipt and tracking screens).
   final OrderTracker? tracker;
+
+  /// Reads the guest's past orders (account sheet, order again).
+  final OrderHistory? history;
 
   /// Where the guest's delivery phone is remembered between orders.
   final PhoneMemory? phoneMemory;
@@ -52,6 +57,7 @@ class OrderGatewayScope extends InheritedWidget {
       onMenuStale != oldWidget.onMenuStale ||
       phoneMemory != oldWidget.phoneMemory ||
       tracker != oldWidget.tracker ||
+      history != oldWidget.history ||
       readyNotifier != oldWidget.readyNotifier ||
       onOrderFinished != oldWidget.onOrderFinished;
 }

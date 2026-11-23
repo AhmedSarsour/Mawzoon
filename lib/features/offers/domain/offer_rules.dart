@@ -141,3 +141,47 @@ OrderPreview previewOrder(
     tax: total.includedTax(PriceBreakdown.vatBasisPoints),
   );
 }
+
+/// Rewards that still work at [now] (server time). The server already drops
+/// expired ones; this keeps a card from outliving its date while the app sits
+/// open. An unclaimed welcome is never here: it exists only once minted.
+List<OfferReward> usableRewards(OffersSnapshot snapshot, DateTime now) =>
+    <OfferReward>[
+      for (final OfferReward r in snapshot.rewards)
+        if (r.endsAt == null || r.endsAt!.isAfter(now)) r,
+    ];
+
+/// The reward checkout puts in the coupon slot by itself: a welcome or a stamp
+/// reward, the one that runs out first (so nothing is lost by using it), the
+/// bigger one on a tie. A referral reward stays a tap: the guest may be saving
+/// it. Null when there is none.
+OfferReward? autoReward(OffersSnapshot snapshot, DateTime now) {
+  OfferReward? best;
+  for (final OfferReward r in usableRewards(snapshot, now)) {
+    if (r.kind != RewardKind.welcome && r.kind != RewardKind.stamp) continue;
+    if (best == null || _runsOutBefore(r, best)) best = r;
+  }
+  return best;
+}
+
+bool _runsOutBefore(OfferReward a, OfferReward b) {
+  final DateTime? ea = a.endsAt;
+  final DateTime? eb = b.endsAt;
+  if (ea == null && eb == null) return a.value > b.value;
+  if (ea == null) return false;
+  if (eb == null) return true;
+  final int byDate = ea.compareTo(eb);
+  return byDate != 0 ? byDate < 0 : a.value > b.value;
+}
+
+/// Stamps an order earns when it is collected: one per plate, less plates a
+/// plan paid for and the free plate a stamp reward gives away. Mirrors
+/// `private.award_stamps`; the server's answer on collection is the truth.
+int stampsEarned({
+  required int plates,
+  required int creditPlates,
+  required bool redeemsStampReward,
+}) {
+  final int n = plates - creditPlates - (redeemsStampReward ? 1 : 0);
+  return n < 0 ? 0 : n;
+}

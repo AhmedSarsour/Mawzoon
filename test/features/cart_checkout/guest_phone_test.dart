@@ -155,6 +155,9 @@ void main() {
       expect(find.text('050-123-4567'), findsOneWidget);
       expect(enabled(tester), isTrue);
 
+      // The collection notice makes the pinned bar taller; scroll to the link.
+      await tester.ensureVisible(find.text('تغيير'));
+      await tester.pump();
       await tester.tap(find.text('تغيير'));
       await tester.pump(const Duration(milliseconds: 300));
       expect(

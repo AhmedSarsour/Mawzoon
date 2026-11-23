@@ -45,6 +45,10 @@ typedef EventSink = Future<bool> Function(List<Map<String, Object>> rows);
 /// Batches events: sends at [batch] events or [wait] after the first. A failed
 /// send keeps them for the next try; past [cap] the oldest are dropped, because
 /// offline analytics must not grow forever.
+///
+/// [allowed] is the guest's "Help improve Mawzoon" switch. It is asked when an
+/// event is added AND when a batch is about to go, so turning it off also drops
+/// what was already waiting. Null: always on (tests, previews).
 final class BufferedEventLog implements EventLog {
   /// Creates the log.
   BufferedEventLog({
@@ -52,9 +56,14 @@ final class BufferedEventLog implements EventLog {
     this.batch = 20,
     this.cap = 100,
     this.wait = const Duration(seconds: 30),
-  }) : _sink = sink;
+    bool Function()? allowed,
+  })  : _sink = sink,
+        _allowed = allowed ?? _always;
+
+  static bool _always() => true;
 
   final EventSink _sink;
+  final bool Function() _allowed;
 
   /// Events that trigger an immediate send.
   final int batch;
@@ -74,6 +83,7 @@ final class BufferedEventLog implements EventLog {
 
   @override
   void add(AppEvent event, [Map<String, String> props = const {}]) {
+    if (!_allowed()) return;
     _queue.add(<String, Object>{'event': event.wire, 'props': props});
     if (_queue.length > cap) _queue.removeRange(0, _queue.length - cap);
     if (_queue.length >= batch) {
@@ -87,6 +97,11 @@ final class BufferedEventLog implements EventLog {
   Future<void> flush() async {
     _timer?.cancel();
     _timer = null;
+    if (!_allowed()) {
+      // Switched off while events waited: they are dropped, never sent.
+      _queue.clear();
+      return;
+    }
     if (_sending || _queue.isEmpty) return;
     _sending = true;
     final List<Map<String, Object>> rows = List<Map<String, Object>>.of(_queue);

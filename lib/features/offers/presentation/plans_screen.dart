@@ -15,7 +15,7 @@ import '../domain/offer_rules.dart';
 import '../domain/offers.dart';
 import 'offer_widgets.dart';
 import 'offers_scope.dart';
-import 'phone_verify_sheet.dart';
+import 'verify_flow.dart';
 import 'plan_terms_screen.dart';
 
 /// Placeholder cutouts (real photos replace the files, not this list).
@@ -93,9 +93,8 @@ class _PlansScreenState extends State<PlansScreen> {
         });
         return;
       }
-      phone = await showPhoneVerifySheet(
+      phone = await verifyPhoneAndClaim(
         context,
-        verifier: verifier,
         reason: const LocalizedText(
           ar: 'نؤكد رقمك مرة واحدة حتى تبقى خطتك معك حتى لو غيّرت هاتفك',
           en: 'We confirm your number once so your plan stays with you if '
@@ -107,7 +106,6 @@ class _PlansScreenState extends State<PlansScreen> {
         setState(() => _busy = false);
         return;
       }
-      await offers.load();
       if (!mounted) return;
     }
     MawzoonHaptics.medium();

@@ -112,8 +112,12 @@ class KitchenTicketCard extends StatelessWidget {
     required this.ticket,
     required this.now,
     required this.onStationTapped,
+    this.isNext = false,
     super.key,
   });
+
+  /// The oldest ticket on the line: the one to pick up next.
+  final bool isNext;
 
   /// The ticket shown.
   final KitchenTicket ticket;
@@ -135,7 +139,10 @@ class KitchenTicketCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: context.colors.structure,
         borderRadius: context.space.surfaceRadius,
-        border: Border.all(color: context.colors.hairline),
+        border: Border.all(
+          color: isNext ? context.colors.ember : context.colors.hairline,
+          width: isNext ? 2 : 1,
+        ),
         boxShadow: context.elevation.resting,
       ),
       child: Column(
@@ -180,6 +187,24 @@ class KitchenTicketCard extends StatelessWidget {
                         ),
                       ),
                     ),
+                    if (isNext) ...<Widget>[
+                      Container(
+                        key: const ValueKey<String>('kds.next'),
+                        padding: EdgeInsetsDirectional.symmetric(
+                          horizontal: context.space.snug,
+                          vertical: context.space.micro,
+                        ),
+                        decoration: BoxDecoration(
+                          color: context.colors.ember,
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: MawzoonText(
+                          language == AppLanguage.arabic ? 'التالي' : 'Next',
+                          style: context.type.tagLabel,
+                          color: context.colors.onEmber,
+                        ),
+                      ),
+                    ],
                     SizedBox(width: context.space.snug),
                     UrgencyBadge(age: ticket.ageAt(now), urgency: urgency),
                   ],

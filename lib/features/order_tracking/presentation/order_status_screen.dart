@@ -4,11 +4,17 @@ import 'package:flutter/material.dart';
 
 import '../../../core/localization/localized_text.dart';
 import '../../../core/pricing/money.dart';
+import '../../../core/pricing/offer_discount.dart';
 import '../../../ui_primitives/controls/mawzoon_pill_button.dart';
 import '../../../ui_primitives/motion/motion.dart';
 import '../../../ui_primitives/text/mawzoon_text.dart';
 import '../../../ui_primitives/theme/theme_context.dart';
+import '../../offers/domain/deal_copy.dart';
 import '../../offers/domain/offer_copy.dart';
+import '../../offers/domain/offer_rules.dart';
+import '../../offers/domain/offers.dart';
+import '../../offers/presentation/offers_scope.dart';
+import '../../offers/presentation/stamp_card.dart';
 import '../domain/ready_notice.dart';
 import '../domain/tracked_order.dart';
 
@@ -176,6 +182,25 @@ class _OrderStatusScreenState extends State<OrderStatusScreen> {
     });
   }
 
+  /// A stamp-card free plate earns no stamp; only the placing phone knows.
+  late final bool _redeemsStamp = widget.initial?.redeemsStampReward ?? false;
+
+  /// The stamp card with this order's stamp about to land, or null when the
+  /// guest has no card or the order earns none (plan plates, the free plate).
+  Widget? _stamp(TrackedOrder order) {
+    final LoyaltyCard? card =
+        OffersScope.maybeOf(context)?.controller.snapshot?.loyalty;
+    if (card == null || card.target <= 0 || !order.stage.isOpen) return null;
+    final int earned = stampsEarned(
+      plates: order.plates.length,
+      creditPlates:
+          order.discountSource == DiscountSource.credit ? order.discountPlates : 0,
+      redeemsStampReward: _redeemsStamp,
+    );
+    if (earned <= 0) return null;
+    return _StampPending(card: card, earned: earned);
+  }
+
   @override
   Widget build(BuildContext context) {
     final TrackedOrder? order = _order;
@@ -191,6 +216,7 @@ class _OrderStatusScreenState extends State<OrderStatusScreen> {
           : const Center(child: CircularProgressIndicator());
     } else if (order.stage == OrderStage.awaitingPayment) {
       body = _Receipt(
+        stamp: _stamp(order),
         order: order,
         notice: _notice,
         cancelling: _cancelling,
@@ -219,7 +245,7 @@ class _OrderStatusScreenState extends State<OrderStatusScreen> {
         backLabel: _t('العودة للقائمة', 'Back to the menu'),
       );
     } else {
-      body = _Tracker(order: order, notice: _notice);
+      body = _Tracker(order: order, notice: _notice, stamp: _stamp(order));
     }
     final bool kiosk = widget.onDone != null;
     return PopScope(
@@ -360,7 +386,11 @@ class _Receipt extends StatelessWidget {
     required this.cancelling,
     required this.onCancel,
     this.offer,
+    this.stamp,
   });
+
+  /// The pending stamp, or null.
+  final Widget? stamp;
 
   final TrackedOrder order;
   final String? notice;
@@ -490,6 +520,10 @@ class _Receipt extends StatelessWidget {
                   ),
                 ),
                 _Step(n: 3, text: t('نناديك برقمك', 'We call your number')),
+                if (stamp != null) ...<Widget>[
+                  SizedBox(height: context.space.comfortable),
+                  stamp!,
+                ],
                 if (offer != null) offer!,
               ],
             ),
@@ -608,7 +642,10 @@ class _Step extends StatelessWidget {
 }
 
 class _Tracker extends StatelessWidget {
-  const _Tracker({required this.order, required this.notice});
+  const _Tracker({required this.order, required this.notice, this.stamp});
+
+  /// The pending stamp, or null.
+  final Widget? stamp;
 
   final TrackedOrder order;
   final String? notice;
@@ -700,6 +737,10 @@ class _Tracker extends StatelessWidget {
               ),
               child: MawzoonText(order.title, style: context.type.body),
             ),
+          ],
+          if (stamp != null) ...<Widget>[
+            SizedBox(height: context.space.chapter),
+            stamp!,
           ],
           if (notice != null) MawzoonText(notice!, style: context.type.caption),
           SizedBox(height: context.space.comfortable),
@@ -903,4 +944,54 @@ class _Message extends StatelessWidget {
           ],
         ),
       );
+}
+
+/// The stamp card on the receipt: this order's stamp shown as about to land
+/// (it pops in once; still under reduce-motion). The copy says it arrives when
+/// the order is collected, because that is when the server awards it.
+class _StampPending extends StatelessWidget {
+  const _StampPending({required this.card, required this.earned});
+
+  final LoyaltyCard card;
+  final int earned;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppLanguage language = context.appLanguage;
+    final bool ar = language == AppLanguage.arabic;
+    // Only what still fits on the card is drawn; a full card means a free plate.
+    final int room = card.target - card.stamps;
+    final int shown = earned > room ? (room < 0 ? 0 : room) : earned;
+    return Container(
+      key: const ValueKey<String>('receipt.stamp'),
+      padding: EdgeInsetsDirectional.all(context.space.base),
+      decoration: BoxDecoration(
+        color: context.colors.structure,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: context.colors.hairline),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          MawzoonText(
+            ar ? 'ختم جديد في الطريق' : 'A new stamp is on its way',
+            style: context.type.caption,
+            color: context.colors.inkSoft,
+          ),
+          SizedBox(height: context.space.snug),
+          StampGrid(
+            stamps: card.stamps,
+            target: card.target,
+            pending: shown,
+          ),
+          SizedBox(height: context.space.snug),
+          MawzoonText(
+            receiptStampLine(card: card, earned: earned, language: language),
+            style: context.type.body,
+            color: context.colors.inkSoft,
+          ),
+        ],
+      ),
+    );
+  }
 }

@@ -26,6 +26,8 @@ import '../../mindful_satiety/application/reflection_controller.dart';
 import '../../mindful_satiety/domain/reflection_journal.dart';
 import '../../mindful_satiety/presentation/reflection_sheet.dart';
 import '../../mindful_satiety/presentation/reflection_surfaces.dart';
+import '../../offers/presentation/deals_entry.dart';
+import '../../offers/presentation/deals_screen.dart';
 import '../../offers/presentation/early_access.dart';
 import '../../offers/presentation/offers_home_chips.dart';
 import '../../offers/presentation/offers_scope.dart';
@@ -262,6 +264,32 @@ class _PremiumHomeScreenState extends State<PremiumHomeScreen>
     unawaited(Future<void>.delayed(const Duration(seconds: 1), _refreshOpen));
   }
 
+  /// The account sheet; an "order again" that was then placed counts like any
+  /// other order for the habits and the open-order chip.
+  Future<void> _account() async {
+    final OrderDraft? placed = await openAccount();
+    if (placed == null || !mounted) return;
+    for (final PlateSelection plate in placed.plates) {
+      _habits = _habits.recordOrder(plate, widget.clock());
+    }
+    unawaited(widget.store.save(_habits));
+    unawaited(Future<void>.delayed(const Duration(seconds: 1), _refreshOpen));
+  }
+
+  /// Why the deals screen closed. Home is already where "order with it" lands;
+  /// Duo/Family open the checkout, whose "add a plate" row names the saving.
+  void _onDealsExit(DealsExit exit) {
+    switch (exit.kind) {
+      case DealsExitKind.orderNow:
+        break;
+      case DealsExitKind.bundle:
+        unawaited(_order());
+      case DealsExitKind.orderDrop:
+        final DropDish? drop = exit.drop;
+        if (drop != null) _orderDrop(drop);
+    }
+  }
+
   Future<void> _customize() async {
     final PlateSelection? s = _selection;
     if (s == null) return;
@@ -310,6 +338,10 @@ class _PremiumHomeScreenState extends State<PremiumHomeScreen>
                 _TopBar(
                   greeting: greetingAt(widget.clock()),
                   online: widget.online,
+                  deals: DealsAccountActions(
+                    onDealsExit: _onDealsExit,
+                    onAccount: _account,
+                  ),
                 ),
                 if (_open != null)
                   _OpenOrderChip(
@@ -380,6 +412,9 @@ class _PremiumHomeScreenState extends State<PremiumHomeScreen>
                     onOrder: _order,
                     onCustomize: _customize,
                   ),
+                  WelcomeMicroLine(
+                    onTap: () => openDeals(context, onExit: _onDealsExit),
+                  ),
                 ],
               ],
             ),
@@ -422,7 +457,10 @@ class _Stage extends StatelessWidget {
 }
 
 class _TopBar extends StatelessWidget {
-  const _TopBar({required this.greeting, this.online});
+  const _TopBar({required this.greeting, required this.deals, this.online});
+
+  /// The deals pill and the account button; empty where there's no server.
+  final Widget deals;
 
   final LocalizedText greeting;
   final ValueListenable<bool>? online;
@@ -471,6 +509,7 @@ class _TopBar extends StatelessWidget {
                       ),
                     ),
             ),
+          deals,
           if (theme != null)
             IconButton(
               onPressed: () {

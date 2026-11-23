@@ -57,6 +57,13 @@ final class SupabaseOffers implements OffersGateway {
         final Map<String, dynamic> row => referralFrom(row),
         _ => null,
       };
+
+  @override
+  Future<MemberPerks?> claimPerks() async =>
+      switch (await _call('claim_member_perks')) {
+        final Map<String, dynamic> row => memberPerksFrom(row),
+        _ => null,
+      };
 }
 
 /// Proves a phone with Supabase's SMS codes (OTP).

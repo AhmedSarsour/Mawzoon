@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 
 import '../../../core/feedback/haptic_cue.dart';
@@ -5,10 +6,16 @@ import '../../../core/localization/localized_text.dart';
 import '../../../ui_primitives/motion/motion.dart';
 import '../../../ui_primitives/text/mawzoon_text.dart';
 import '../../../ui_primitives/theme/theme_context.dart';
+import '../../../core/localization/arabic_count.dart';
+import '../../../core/menu/mawzoon_catalog.dart';
+import '../../../core/menu/stock_status.dart';
 import '../application/kitchen_board_controller.dart';
 import '../domain/kitchen_station.dart';
 import '../domain/kitchen_ticket.dart';
+import '../domain/prep_forecast.dart';
+import '../domain/pull_list.dart';
 import 'kitchen_ticket_card.dart';
+import 'pull_list_panel.dart';
 
 /// The kitchen display.
 ///
@@ -29,7 +36,22 @@ import 'kitchen_ticket_card.dart';
 /// re-read a board that rearranged itself mid-service.
 class KitchenBoardScreen extends StatefulWidget {
   /// Creates the board.
-  const KitchenBoardScreen({super.key, this.controller});
+  const KitchenBoardScreen({
+    super.key,
+    this.controller,
+    this.availability,
+    this.prep,
+  });
+
+  /// Today's prep forecast. Null: no prep card.
+  final PrepSource? prep;
+
+  /// What the walk-in can still sell, for the low-stock strip. Null: no strip.
+  /// A failed refresh keeps the last answer; the board never waits on it.
+  final ValueListenable<MenuAvailability>? availability;
+
+  /// Width from which the pull list is a side panel; narrower, a strip.
+  static const double wideBoard = 1100;
 
   /// An externally owned board, for tests or a restored service.
   final KitchenBoardController? controller;
@@ -58,26 +80,67 @@ class _KitchenBoardScreenState extends State<KitchenBoardScreen> {
           listenable: _board,
           builder: (BuildContext context, _) {
             final DateTime now = _board.now;
-            return Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                Expanded(
-                  child: _Line(
-                    tickets: _board.line,
-                    now: now,
-                    onStationTapped: (String code, KitchenStation station, int plate) =>
-                        _board.toggleStation(code, station, plate: plate),
-                  ),
-                ),
-                _PackagingQueue(
-                  tickets: _board.packaging,
-                  onCleared: _board.clearPackaged,
-                ),
-              ],
+            final List<PullGroup> pull = pullList(_board.line);
+            return LayoutBuilder(
+              builder: (BuildContext context, BoxConstraints box) {
+                final bool wide = box.maxWidth >= KitchenBoardScreen.wideBoard;
+                return Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    Expanded(
+                      child: _Line(
+                        tickets: _board.line,
+                        now: now,
+                        packagingCount: _board.packaging.length,
+                        extras: <Widget>[
+                          if (widget.prep != null) PrepCard(source: widget.prep!),
+                          _LowStock(availability: widget.availability),
+                          if (!wide && _board.line.isNotEmpty)
+                            PullListStrip(
+                              groups: pull,
+                              tickets: _board.line.length,
+                            ),
+                        ],
+                        onStationTapped:
+                            (String code, KitchenStation station, int plate) =>
+                                _board.toggleStation(code, station,
+                                    plate: plate),
+                      ),
+                    ),
+                    if (wide)
+                      PullListPanel(
+                        groups: pull,
+                        tickets: _board.line.length,
+                      ),
+                    _PackagingQueue(
+                      tickets: _board.packaging,
+                      onCleared: _board.clearPackaged,
+                    ),
+                  ],
+                );
+              },
             );
           },
         ),
       ),
+    );
+  }
+}
+
+/// Listens to the availability feed and shows what is short.
+class _LowStock extends StatelessWidget {
+  const _LowStock({required this.availability});
+
+  final ValueListenable<MenuAvailability>? availability;
+
+  @override
+  Widget build(BuildContext context) {
+    final ValueListenable<MenuAvailability>? feed = availability;
+    if (feed == null) return const SizedBox.shrink();
+    return ValueListenableBuilder<MenuAvailability>(
+      valueListenable: feed,
+      builder: (BuildContext context, MenuAvailability a, _) =>
+          LowStockStrip(items: lowStock(a, MawzoonCatalog.optionById)),
     );
   }
 }
@@ -87,10 +150,18 @@ class _Line extends StatelessWidget {
     required this.tickets,
     required this.now,
     required this.onStationTapped,
+    required this.packagingCount,
+    this.extras = const <Widget>[],
   });
 
   final List<KitchenTicket> tickets;
   final DateTime now;
+
+  /// Tickets waiting in the packaging lane, counted in this lane's header.
+  final int packagingCount;
+
+  /// Strips between the header and the tickets (low stock, the pull strip).
+  final List<Widget> extras;
   final void Function(String code, KitchenStation station, int plate)
       onStationTapped;
 
@@ -115,9 +186,25 @@ class _Line extends StatelessWidget {
                 style: context.type.display,
                 color: context.colors.inkFaint,
               ),
+              if (packagingCount > 0) ...<Widget>[
+                SizedBox(width: context.space.base),
+                Flexible(
+                  child: MawzoonText(
+                  key: const ValueKey<String>('kds.packagingCount'),
+                  language == AppLanguage.arabic
+                      ? 'بانتظار التغليف ${arabicTickets(packagingCount)}'
+                      : '$packagingCount waiting to pack',
+                  style: context.type.body,
+                  color: context.colors.inkSoft,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                ),
+              ],
             ],
           ),
         ),
+        ...extras,
         Expanded(
           child: tickets.isEmpty
               ? _Empty(
@@ -223,6 +310,8 @@ class _LineColumn extends StatelessWidget {
         return KitchenTicketCard(
           key: ValueKey<String>(ticket.code),
           ticket: ticket,
+          // The line is oldest first: the first ticket is the one to take next.
+          isNext: ticket.code == tickets.first.code,
           now: now,
           onStationTapped: (KitchenStation station, int plate) =>
               onStationTapped(ticket.code, station, plate),

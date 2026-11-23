@@ -125,11 +125,10 @@ app.*.symbols
 # dependency set must be committed for reproducible builds.
 !pubspec.lock
 
-# Generated platform runners. These are produced locally by
-# `flutter create . --platforms=...` (see SETUP.md) rather than committed, so
-# that the repository stays source-only until the platform shells are wired up.
-/android/
-/ios/
+# Platform runners. ios/ and android/ ARE committed (bundle IDs, the iOS privacy
+# manifest and Android release signing live there; ios/.gitignore and
+# android/.gitignore skip Pods, build output and keystores). The others are still
+# generated locally by `flutter create . --platforms=...` (see SETUP.md).
 /web/
 /macos/
 /linux/

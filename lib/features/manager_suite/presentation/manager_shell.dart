@@ -5,13 +5,31 @@ import '../../../ui_primitives/motion/motion.dart';
 import '../../../ui_primitives/text/mawzoon_text.dart';
 import '../../../ui_primitives/theme/theme_context.dart';
 import '../application/manager_suite_controller.dart';
+import '../domain/customer_erasure.dart';
+import '../domain/office.dart';
 import '../domain/offers_admin.dart';
 import 'inventory_screen.dart';
+import 'office_activity_screen.dart';
+import 'office_customers_screen.dart';
+import 'office_orders_screen.dart';
+import 'office_today_screen.dart';
 import 'offers_admin_screen.dart';
 import 'recipe_calibrator_screen.dart';
 
 /// The two halves of the back office.
 enum ManagerTab {
+  /// The day's money and the leak. Managers only; their first tab.
+  today(label: LocalizedText(ar: 'اليوم', en: 'Today')),
+
+  /// Every order and who handled it. Managers only.
+  orders(label: LocalizedText(ar: 'الطلبات', en: 'Orders')),
+
+  /// Who comes back. Managers only.
+  customers(label: LocalizedText(ar: 'الزبائن', en: 'Customers')),
+
+  /// Who changed what. Managers only.
+  activity(label: LocalizedText(ar: 'السجل', en: 'Activity')),
+
   /// What the store holds and what the menu can sell.
   inventory(label: LocalizedText(ar: 'المخزون', en: 'Inventory')),
 
@@ -25,6 +43,12 @@ enum ManagerTab {
 
   /// The tab's name.
   final LocalizedText label;
+
+  /// Whether only a manager sees it (the server refuses anyone else anyway).
+  bool get managerOnly => switch (this) {
+        ManagerTab.inventory || ManagerTab.recipes => false,
+        _ => true,
+      };
 }
 
 /// The manager suite.
@@ -40,7 +64,20 @@ class ManagerShell extends StatefulWidget {
     super.key,
     this.initialTab,
     this.offers,
+    this.office,
+    this.offerSettings,
+    this.eraser,
   });
+
+  /// Erases a customer who asked by email (Customers tab). Null: no button.
+  final CustomerEraser? eraser;
+
+  /// The owner's numbers. Null: no Today/Orders/Customers/Activity tabs. With
+  /// it they appear only for a manager, and Today opens first.
+  final OfficeGateway? office;
+
+  /// Reads and writes the deal values (Offers tab). Null: no settings editor.
+  final OfferSettingsAdmin? offerSettings;
 
   /// The suite being managed.
   final ManagerSuiteController controller;
@@ -57,7 +94,9 @@ class ManagerShell extends StatefulWidget {
 }
 
 class _ManagerShellState extends State<ManagerShell> {
-  late ManagerTab _tab = widget.initialTab ?? ManagerTab.inventory;
+  /// The tab the guest picked; null until then, so a manager's default can
+  /// settle once the server has said they are one.
+  ManagerTab? _picked;
 
   /// Whether to show the Offers tab; settled once, by asking the server.
   bool _isManager = false;
@@ -73,13 +112,29 @@ class _ManagerShellState extends State<ManagerShell> {
     }
   }
 
+  bool _shown(ManagerTab tab) {
+    if (!tab.managerOnly) return true;
+    if (!_isManager) return false;
+    return switch (tab) {
+      ManagerTab.offers => widget.offers != null,
+      _ => widget.office != null,
+    };
+  }
+
+  ManagerTab get _tab {
+    final ManagerTab? want = _picked ?? widget.initialTab;
+    if (want != null && _shown(want)) return want;
+    return _shown(ManagerTab.today) ? ManagerTab.today : ManagerTab.inventory;
+  }
+
   @override
   Widget build(BuildContext context) {
     final AppLanguage language = context.appLanguage;
     final List<ManagerTab> tabs = <ManagerTab>[
       for (final ManagerTab tab in ManagerTab.values)
-        if (tab != ManagerTab.offers || _isManager) tab,
+        if (_shown(tab)) tab,
     ];
+    final ManagerTab current = _tab;
 
     return Scaffold(
       backgroundColor: context.colors.canvas,
@@ -95,27 +150,52 @@ class _ManagerShellState extends State<ManagerShell> {
                     language == AppLanguage.arabic ? 'الإدارة' : 'Back office',
                     style: context.type.display,
                   ),
-                  const Spacer(),
-                  for (final ManagerTab tab in tabs) ...<Widget>[
-                    SizedBox(width: context.space.snug),
-                    _TabChip(
-                      tab: tab,
-                      active: tab == _tab,
-                      onPressed: () => setState(() => _tab = tab),
+                  // Seven tabs don't fit a narrow screen: they scroll.
+                  Expanded(
+                    child: Align(
+                      alignment: AlignmentDirectional.centerEnd,
+                      child: SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: <Widget>[
+                          for (final ManagerTab tab in tabs) ...<Widget>[
+                            SizedBox(width: context.space.snug),
+                            _TabChip(
+                              tab: tab,
+                              active: tab == current,
+                              onPressed: () => setState(() => _picked = tab),
+                            ),
+                          ],
+                        ],
+                      ),
                     ),
-                  ],
+                    ),
+                  ),
                 ],
               ),
             ),
             Expanded(
-              child: switch (_tab) {
+              child: switch (current) {
+                ManagerTab.today => OfficeTodayScreen(office: widget.office!),
+                ManagerTab.orders => OfficeOrdersScreen(office: widget.office!),
+                ManagerTab.customers =>
+                  OfficeCustomersScreen(
+                    office: widget.office!,
+                    eraser: widget.eraser,
+                  ),
+                ManagerTab.activity =>
+                  OfficeActivityScreen(office: widget.office!),
                 ManagerTab.inventory => InventoryScreen(
                     controller: widget.controller,
                   ),
                 ManagerTab.recipes => RecipeCalibratorScreen(
                     controller: widget.controller,
                   ),
-                ManagerTab.offers => OffersAdminScreen(admin: widget.offers!),
+                ManagerTab.offers => OffersAdminScreen(
+                    admin: widget.offers!,
+                    settings: widget.offerSettings,
+                  ),
               },
             ),
           ],

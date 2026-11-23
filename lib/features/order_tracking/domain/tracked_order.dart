@@ -68,6 +68,7 @@ final class TrackedOrder {
     this.discountSource = DiscountSource.none,
     this.plates = const <TrackedPlate>[],
     this.discountPlates = 0,
+    this.redeemsStampReward = false,
   });
 
   /// The server's id.
@@ -107,6 +108,10 @@ final class TrackedOrder {
   /// Prepaid plates the order spent; 0 unless [discountSource] is credit.
   final int discountPlates;
 
+  /// This order spent a stamp-card free plate, which earns no stamp. Known
+  /// only to the phone that placed it; false when the order is reopened later.
+  final bool redeemsStampReward;
+
   /// `M-<number>`.
   String get code => 'M-$number';
 
@@ -125,6 +130,7 @@ final class TrackedOrder {
         discountSource: discountSource,
         plates: plates,
         discountPlates: discountPlates,
+        redeemsStampReward: redeemsStampReward,
       );
 }
 
