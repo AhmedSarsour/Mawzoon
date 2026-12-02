@@ -4,9 +4,9 @@ import '../../../core/localization/localized_text.dart';
 import '../../../ui_primitives/motion/tactile_feedback_well.dart';
 import '../../../ui_primitives/text/mawzoon_text.dart';
 import '../../../ui_primitives/theme/theme_context.dart';
-import 'inventory_screen.dart' show ManagerMetrics;
+import 'manager_layout.dart';
 
-/// A filter chip for the office tabs.
+/// A quiet outlined button: "load more", "try again", the pane's actions.
 class OfficeChip extends StatelessWidget {
   /// Creates a chip.
   const OfficeChip({
@@ -57,22 +57,6 @@ class OfficeChip extends StatelessWidget {
       );
 }
 
-/// A row of [OfficeChip]s that wraps on a narrow screen.
-class OfficeChips extends StatelessWidget {
-  /// Creates the row.
-  const OfficeChips({required this.chips, super.key});
-
-  /// The chips.
-  final List<OfficeChip> chips;
-
-  @override
-  Widget build(BuildContext context) => Wrap(
-        spacing: context.space.snug,
-        runSpacing: context.space.snug,
-        children: chips,
-      );
-}
-
 /// A bordered surface.
 class OfficeCard extends StatelessWidget {
   /// Wraps [child].
@@ -91,9 +75,9 @@ class OfficeCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final Widget box = Container(
-      padding: EdgeInsetsDirectional.all(context.space.base),
+      padding: EdgeInsetsDirectional.all(context.space.comfortable),
       decoration: BoxDecoration(
-        color: context.colors.structure,
+        color: officeCardColor(context),
         borderRadius: context.space.surfaceRadius,
         border: Border.all(
           color: selected ? context.colors.ember : context.colors.hairline,
@@ -162,6 +146,105 @@ class OfficeStatus extends StatelessWidget {
             ],
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// A card's heading, with a quiet word at its end.
+class OfficeCardTitle extends StatelessWidget {
+  /// Creates the heading.
+  const OfficeCardTitle(this.title, {this.aside, super.key});
+
+  /// What the card is.
+  final String title;
+
+  /// A count or a scope, at the end.
+  final String? aside;
+
+  @override
+  Widget build(BuildContext context) {
+    final String? end = aside;
+    return Padding(
+      padding: EdgeInsetsDirectional.only(bottom: context.space.base),
+      child: Row(
+        // Both may wrap; the aside stays pinned to the end.
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: <Widget>[
+          Flexible(
+            child: MawzoonText(title, style: context.type.sectionTitle),
+          ),
+          if (end != null)
+            Flexible(
+              child: MawzoonText(
+                end,
+                style: context.type.caption,
+                color: context.colors.inkFaint,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// One card of rows with hairlines between them: a list reads as one thing,
+/// not as a stack of separate boxes.
+class OfficeList extends StatelessWidget {
+  /// Creates the list.
+  const OfficeList({required this.rows, super.key});
+
+  /// The rows, in order.
+  final List<Widget> rows;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(
+          color: officeCardColor(context),
+          borderRadius: context.space.surfaceRadius,
+          border: Border.all(color: context.colors.hairline),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            for (int i = 0; i < rows.length; i++) ...<Widget>[
+              if (i > 0) Divider(height: 1, color: context.colors.hairline),
+              rows[i],
+            ],
+          ],
+        ),
+      );
+}
+
+/// A small status or count pill.
+class OfficeTag extends StatelessWidget {
+  /// Creates the pill. Null [tone]: neutral.
+  const OfficeTag(this.text, {this.tone, super.key});
+
+  /// What it says.
+  final String text;
+
+  /// Its colour.
+  final Color? tone;
+
+  @override
+  Widget build(BuildContext context) {
+    final Color? c = tone;
+    return Container(
+      padding: EdgeInsetsDirectional.symmetric(
+        horizontal: context.space.snug,
+        vertical: context.space.micro,
+      ),
+      decoration: BoxDecoration(
+        color: c == null ? context.colors.track : officeWash(c),
+        borderRadius: context.space.pillRadius,
+      ),
+      child: MawzoonText(
+        text,
+        style: context.type.caption,
+        color: c ?? context.colors.inkSoft,
+        maxLines: 1,
       ),
     );
   }

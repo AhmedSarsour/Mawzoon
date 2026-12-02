@@ -5,6 +5,10 @@ import '../../../ui_primitives/text/mawzoon_text.dart';
 import '../../../ui_primitives/theme/theme_context.dart';
 import '../domain/office.dart';
 import '../domain/office_copy.dart';
+import '../domain/office_help.dart';
+import 'manager_layout.dart';
+import 'office_page_header.dart';
+import 'office_segmented.dart';
 import 'office_widgets.dart';
 
 /// Who changed what: stock counts, prices, offers, cancellations. Written by
@@ -66,35 +70,23 @@ class _OfficeActivityScreenState extends State<OfficeActivityScreen> {
     final bool ar = language == AppLanguage.arabic;
     String t(String a, String e) => ar ? a : e;
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        Padding(
-          padding: EdgeInsetsDirectional.fromSTEB(
-            context.space.comfortable,
-            0,
-            context.space.comfortable,
-            context.space.snug,
-          ),
-          child: OfficeChips(
-            chips: <OfficeChip>[
-              OfficeChip(
-                label: t('الكل', 'All'),
-                active: _area == null,
-                onTap: () {
-                  _area = null;
-                  _load();
-                },
-              ),
-              for (final String a in activityAreas)
-                OfficeChip(
-                  label: areaName(a, language),
-                  active: _area == a,
-                  onTap: () {
-                    _area = a;
-                    _load();
-                  },
-                ),
-            ],
-          ),
+        OfficePageHeader(
+          title: t('السجل', 'Activity'),
+          help: OfficeHelpPage.activity,
+          trailing: <Widget>[
+            OfficeSegmented<String?>(
+              values: const <String?>[null, ...activityAreas],
+              selected: _area,
+              label: (String? a) =>
+                  a == null ? t('الكل', 'All') : areaName(a, language),
+              onSelected: (String? a) {
+                _area = a;
+                _load();
+              },
+            ),
+          ],
         ),
         Expanded(
           child: _rows.isEmpty
@@ -104,35 +96,42 @@ class _OfficeActivityScreenState extends State<OfficeActivityScreen> {
                   emptyText: t('لا سجلّ بعد', 'Nothing logged yet'),
                   onRetry: _load,
                 )
-              : ListView(
-                  padding: EdgeInsetsDirectional.fromSTEB(
-                    context.space.comfortable,
-                    0,
-                    context.space.comfortable,
-                    context.space.section,
+              : Opacity(
+                  opacity: _loading ? ManagerLayout.staleOpacity : 1,
+                  child: SingleChildScrollView(
+                    padding: EdgeInsetsDirectional.fromSTEB(
+                      context.space.comfortable,
+                      0,
+                      context.space.comfortable,
+                      context.space.section,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: <Widget>[
+                        OfficeList(
+                          rows: <Widget>[
+                            for (final ActivityRow r in _rows)
+                              _ActivityTile(row: r),
+                          ],
+                        ),
+                        if (_next != null) ...<Widget>[
+                          SizedBox(height: context.space.base),
+                          Align(
+                            alignment: AlignmentDirectional.centerStart,
+                            child: OfficeChip(
+                              label: _more
+                                  ? t('جارٍ التحميل…', 'Loading…')
+                                  : t('عرض المزيد', 'Load more'),
+                              active: false,
+                              onTap: () {
+                                if (!_more) _load(more: true);
+                              },
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
                   ),
-                  children: <Widget>[
-                    for (final ActivityRow r in _rows)
-                      Padding(
-                        padding: EdgeInsetsDirectional.only(
-                          bottom: context.space.snug,
-                        ),
-                        child: _ActivityTile(row: r),
-                      ),
-                    if (_next != null)
-                      Align(
-                        alignment: AlignmentDirectional.centerStart,
-                        child: OfficeChip(
-                          label: _more
-                              ? t('جارٍ التحميل…', 'Loading…')
-                              : t('عرض المزيد', 'Load more'),
-                          active: false,
-                          onTap: () {
-                            if (!_more) _load(more: true);
-                          },
-                        ),
-                      ),
-                  ],
                 ),
         ),
       ],
@@ -152,7 +151,8 @@ class _ActivityTile extends StatelessWidget {
     final DateTime at = row.at.toLocal();
     final String when = '${at.day}/${at.month} '
         '${at.hour.toString().padLeft(2, '0')}:${at.minute.toString().padLeft(2, '0')}';
-    return OfficeCard(
+    return Padding(
+      padding: EdgeInsetsDirectional.all(context.space.base),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[

@@ -169,6 +169,9 @@ final class _Admin implements OffersAdmin {
   Future<bool> isManager() async => manager;
 
   @override
+  Future<List<AdminCoupon>?> coupons() async => const <AdminCoupon>[];
+
+  @override
   dynamic noSuchMethod(Invocation invocation) => null;
 }
 
@@ -188,11 +191,11 @@ void main() {
     final _Office office = _Office();
     await _show(tester, OfficeTodayScreen(office: office, today: today));
     expect(office.calls.first, 'summary 2026-11-10..2026-11-10');
-    expect(find.text('5852.00 ₪'), findsOneWidget);
+    expect(find.text('5852 ₪'), findsOneWidget);
     // Nothing last week: a dash, never an infinite percent.
     expect(find.textContaining('∞'), findsNothing);
     expect(find.textContaining('▲'), findsNothing);
-    expect(find.textContaining('288.00 ₪'), findsOneWidget);
+    expect(find.textContaining('288 ₪'), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('today.hours')), findsOneWidget);
     expect(find.textContaining('أكبر خسارة'), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('today.welcome')), findsOneWidget);
@@ -211,7 +214,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     // A different range's numbers must not stay up under the new chip.
     expect(find.text('حاول مجددًا'), findsOneWidget);
-    expect(find.text('5852.00 ₪'), findsNothing);
+    expect(find.text('5852 ₪'), findsNothing);
   });
 
   testWidgets('Today with no orders says so', (WidgetTester tester) async {
@@ -237,12 +240,18 @@ void main() {
       (WidgetTester tester) async {
     final _Office office = _Office();
     await _show(tester, OfficeOrdersScreen(office: office, today: today));
+    // Wide: the first order is also open in the pane, so look in the list.
+    Finder inList(String text) => find.descendant(
+          of: find.byKey(const ValueKey<String>('orders.list')),
+          matching: find.text(text),
+        );
     expect(find.textContaining('…71'), findsWidgets);
-    expect(find.text('#30'), findsOneWidget);
+    expect(inList('#30'), findsOneWidget);
+    expect(find.byType(OrderDetailView), findsOneWidget);
     await tester.tap(find.text('عرض المزيد'));
     await tester.pump(const Duration(milliseconds: 300));
     expect(office.orderBefores, <int?>[null, 29]);
-    expect(find.text('#28'), findsOneWidget);
+    expect(inList('#28'), findsOneWidget);
     expect(find.text('عرض المزيد'), findsNothing);
   });
 

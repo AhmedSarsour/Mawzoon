@@ -1,3 +1,4 @@
+import '../../../core/localization/arabic_count.dart';
 import '../../../core/localization/localized_text.dart';
 import '../../../core/menu/mawzoon_catalog.dart';
 import '../../../core/pricing/money.dart';
@@ -43,6 +44,33 @@ String funnelStepName(FunnelStep s, AppLanguage l) => switch (s) {
       FunnelStep.orderTapped => _t(l, 'ضغط اطلب', 'Tapped order'),
       FunnelStep.orderPlaced => _t(l, 'أرسل الطلب', 'Sent the order'),
     };
+
+/// The one sentence under the funnel: the step losing the most people, and the
+/// share of those who reached it. Null with nobody lost.
+String? funnelDropText(OfficeFunnel funnel, AppLanguage l) {
+  final (FunnelStep, FunnelStep, int)? drop = funnel.biggestDrop;
+  if (drop == null) return null;
+  final int reached =
+      funnel.steps.firstWhere(((FunnelStep, int) s) => s.$1 == drop.$1).$2;
+  if (reached <= 0) return null;
+  final String percent = '${drop.$3 * 100 ~/ reached}%';
+  final String from = funnelStepName(drop.$1, l);
+  final String to = funnelStepName(drop.$2, l);
+  return _t(
+    l,
+    'أكبر خسارة: من «$from» إلى «$to» (${ltr(percent)} توقفوا)',
+    'Biggest loss: from "$from" to "$to" ($percent stopped)',
+  );
+}
+
+/// `يومين`, `3 أيام`, `11 يومًا`: days after a preposition.
+String daysCountedAr(int n) => arabicCounted(
+      n,
+      one: 'يوم واحد',
+      two: 'يومين',
+      few: 'أيام',
+      many: 'يومًا',
+    );
 
 /// An order status for a chip.
 String statusName(String status, bool paid, AppLanguage l) => switch (status) {

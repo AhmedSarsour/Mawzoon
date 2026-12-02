@@ -10,9 +10,12 @@ import '../../../ui_primitives/motion/motion.dart';
 import '../../../ui_primitives/text/mawzoon_text.dart';
 import '../../../ui_primitives/theme/theme_context.dart';
 import '../application/manager_suite_controller.dart';
+import '../domain/office_help.dart';
 import '../domain/plate_recipe.dart';
 import '../domain/raw_ingredient.dart';
 import 'inventory_screen.dart';
+import 'manager_layout.dart';
+import 'office_page_header.dart';
 
 /// The recipe calibrator.
 ///
@@ -67,6 +70,21 @@ class _RecipeCalibratorScreenState extends State<RecipeCalibratorScreen> {
 
   @override
   Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        OfficePageHeader(
+          title: context.appLanguage == AppLanguage.arabic
+              ? 'المقادير'
+              : 'Recipes',
+          help: OfficeHelpPage.recipes,
+        ),
+        Expanded(child: _calibrator()),
+      ],
+    );
+  }
+
+  Widget _calibrator() {
     return ListenableBuilder(
       listenable: widget.controller,
       builder: (BuildContext context, _) {
@@ -90,7 +108,7 @@ class _RecipeCalibratorScreenState extends State<RecipeCalibratorScreen> {
 
             if (!wide) {
               return ListView(
-                padding: EdgeInsetsDirectional.all(context.space.comfortable),
+                padding: _edges(context),
                 children: <Widget>[
                   picker,
                   SizedBox(height: context.space.section),
@@ -99,7 +117,7 @@ class _RecipeCalibratorScreenState extends State<RecipeCalibratorScreen> {
               );
             }
             return Padding(
-              padding: EdgeInsetsDirectional.all(context.space.comfortable),
+              padding: _edges(context),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
@@ -118,6 +136,15 @@ class _RecipeCalibratorScreenState extends State<RecipeCalibratorScreen> {
     );
   }
 }
+
+/// The page's margins; the header above brings its own top space.
+EdgeInsetsDirectional _edges(BuildContext context) =>
+    EdgeInsetsDirectional.fromSTEB(
+      context.space.comfortable,
+      0,
+      context.space.comfortable,
+      context.space.comfortable,
+    );
 
 /// Which component is being measured.
 class _ComponentPicker extends StatelessWidget {
@@ -156,7 +183,7 @@ class _ComponentPicker extends StatelessWidget {
               padding: EdgeInsetsDirectional.all(context.space.snug),
               decoration: BoxDecoration(
                 color: option.id == selectedId
-                    ? context.colors.structureElevated
+                    ? officeCardColor(context)
                     : Colors.transparent,
                 borderRadius: context.space.controlRadius,
                 border: Border.all(
@@ -352,7 +379,7 @@ class _Projection extends StatelessWidget {
     return Container(
       padding: EdgeInsetsDirectional.all(context.space.base),
       decoration: BoxDecoration(
-        color: context.colors.structure,
+        color: officeCardColor(context),
         borderRadius: context.space.surfaceRadius,
         border: Border.all(color: context.colors.hairline),
       ),
@@ -540,7 +567,7 @@ class _DrawPreview extends StatelessWidget {
     return Container(
       padding: EdgeInsetsDirectional.all(context.space.base),
       decoration: BoxDecoration(
-        color: context.colors.structure,
+        color: officeCardColor(context),
         borderRadius: context.space.surfaceRadius,
         border: Border.all(color: context.colors.hairline),
       ),

@@ -10,6 +10,7 @@ import 'services/supabase_back_office.dart';
 import 'services/supabase_office.dart';
 import 'services/supabase_offers_admin.dart';
 import 'services/supabase_service.dart';
+import 'services/shared_preferences_help_seen_store.dart';
 import 'services/supabase_staff_auth.dart';
 import 'ui_primitives/theme/theme.dart';
 
@@ -130,6 +131,10 @@ class _LiveOfficeState extends State<_LiveOffice> {
   /// The owner's numbers and the deal values; the server refuses non-managers.
   final SupabaseOffice _office = SupabaseOffice();
 
+  /// Which pages' "?" already glowed on this device.
+  final SharedPreferencesHelpSeenStore _helpSeen =
+      SharedPreferencesHelpSeenStore();
+
   @override
   void dispose() {
     _suite.dispose();
@@ -143,5 +148,6 @@ class _LiveOfficeState extends State<_LiveOffice> {
         office: _office,
         offerSettings: _office,
         eraser: _office,
+        helpSeen: _helpSeen,
       );
 }

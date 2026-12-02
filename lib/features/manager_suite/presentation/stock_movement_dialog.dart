@@ -16,11 +16,15 @@ Future<void> showStockMovement(
   BuildContext context, {
   required ManagerSuiteController controller,
   required RawIngredient ingredient,
+  StockMovement initial = StockMovement.delivery,
 }) =>
     showDialog<void>(
       context: context,
-      builder: (BuildContext context) =>
-          StockMovementDialog(controller: controller, ingredient: ingredient),
+      builder: (BuildContext context) => StockMovementDialog(
+        controller: controller,
+        ingredient: ingredient,
+        initial: initial,
+      ),
     );
 
 /// One ingredient, one movement, and what the book will say after it —
@@ -31,8 +35,13 @@ class StockMovementDialog extends StatefulWidget {
   const StockMovementDialog({
     required this.controller,
     required this.ingredient,
+    this.initial = StockMovement.delivery,
     super.key,
   });
+
+  /// The movement picked when it opens. A delivery is the common case at a
+  /// desk; counts go through count mode.
+  final StockMovement initial;
 
   /// The suite being changed.
   final ManagerSuiteController controller;
@@ -45,8 +54,7 @@ class StockMovementDialog extends StatefulWidget {
 }
 
 class _StockMovementDialogState extends State<StockMovementDialog> {
-  // A delivery is the common case at a desk; counts go through count mode.
-  StockMovement _movement = StockMovement.delivery;
+  late StockMovement _movement = widget.initial;
   final TextEditingController _amount = TextEditingController();
 
   @override

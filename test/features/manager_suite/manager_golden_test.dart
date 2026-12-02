@@ -13,11 +13,14 @@ import 'package:mawzoon/features/cart_checkout/domain/delivery_address.dart';
 import 'package:mawzoon/features/cart_checkout/domain/order_draft.dart';
 import 'package:mawzoon/features/manager_suite/application/manager_suite_controller.dart';
 import 'package:mawzoon/features/manager_suite/domain/inventory_ledger.dart';
+import 'package:mawzoon/features/manager_suite/domain/offers_admin.dart';
 import 'package:mawzoon/features/manager_suite/domain/raw_ingredient.dart';
 import 'package:mawzoon/features/manager_suite/presentation/manager_shell.dart';
 import 'package:mawzoon/features/plate_builder/domain/plate_selection.dart';
 import 'package:mawzoon/features/plate_builder/presentation/plate_architect_track.dart';
 import 'package:mawzoon/ui_primitives/theme/theme.dart';
+
+import 'office_fakes.dart';
 
 /// Renders the back office, and the one guest-facing consequence of it, so
 /// both can be looked at rather than only asserted about.
@@ -149,6 +152,70 @@ void main() {
       'manager_inventory_narrow',
       brightness: Brightness.dark,
       size: const Size(720, 1000),
+    );
+  });
+
+  Future<void> shootOffice(
+    WidgetTester tester,
+    String name, {
+    required Brightness brightness,
+    Size size = const Size(1200, 1240),
+    bool openHelp = false,
+  }) async {
+    // The view, not just the surface: the help sheet reads MediaQuery.
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = size;
+    addTearDown(tester.view.reset);
+
+    final ManagerSuiteController manager = midService();
+    addTearDown(manager.dispose);
+
+    await tester.pumpWidget(
+      app(
+        brightness: brightness,
+        home: ManagerShell(
+          controller: manager,
+          office: FakeOffice(),
+          // No end dates: a golden mustn't depend on today.
+          offers: FakeOffersAdmin(coupons: <AdminCoupon>[]),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    if (openHelp) {
+      await tester.tap(find.bySemanticsLabel('ما هذه الصفحة؟'));
+      await tester.pumpAndSettle();
+    }
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('goldens/$name.png'),
+    );
+  }
+
+  testWidgets('today, light', (WidgetTester t) async {
+    await shootOffice(t, 'manager_today_light', brightness: Brightness.light);
+  });
+
+  testWidgets('today, dark', (WidgetTester t) async {
+    await shootOffice(t, 'manager_today_dark', brightness: Brightness.dark);
+  });
+
+  testWidgets('today, on a phone', (WidgetTester t) async {
+    await shootOffice(
+      t,
+      'manager_today_narrow',
+      brightness: Brightness.light,
+      size: const Size(390, 1400),
+    );
+  });
+
+  testWidgets('the help sheet', (WidgetTester t) async {
+    await shootOffice(
+      t,
+      'manager_help_sheet',
+      brightness: Brightness.light,
+      size: const Size(1200, 900),
+      openHelp: true,
     );
   });
 

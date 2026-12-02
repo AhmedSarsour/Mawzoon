@@ -308,6 +308,8 @@ void main() {
       final ManagerSuiteController manager = await pumpShell(tester);
       final String basmati = MawzoonCatalog.steamedBasmati.id;
       expect(manager.availability.canOrder(basmati), isTrue);
+      await tester.tap(find.text('ما يمكن بيعه'));
+      await tester.pump(const Duration(milliseconds: 300));
 
       await tester.tap(
         find.bySemanticsLabel(
@@ -444,6 +446,9 @@ void main() {
         ),
       );
       await tester.pump();
+      // The "sold out" number opens exactly those dishes.
+      await tester.tap(find.byKey(const ValueKey<String>('stock.out')));
+      await tester.pump(const Duration(milliseconds: 300));
 
       expect(find.textContaining('Potato'), findsWidgets);
       expect(

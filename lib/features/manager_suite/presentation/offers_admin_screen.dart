@@ -13,12 +13,16 @@ import '../../curated_menu/data/signature_plate_catalog.dart';
 import '../../curated_menu/domain/signature_plate.dart';
 import '../../offers/domain/offer_copy.dart';
 import '../domain/admin_input.dart';
+import '../domain/manager_navigation.dart' show ManagerTab, OffersSection;
 import '../domain/offers_admin.dart';
 import '../domain/office.dart' show OfferSettingsAdmin;
-import 'inventory_screen.dart' show ManagerMetrics;
+import '../domain/office_help.dart';
+import 'manager_layout.dart';
+import 'offer_rows.dart';
 import 'offer_settings_panel.dart';
+import 'office_page_header.dart';
 
-enum _Section { coupons, plans, drops, sales, settings }
+typedef _Section = OffersSection;
 
 /// The manager's offers desk: coupons, plans, held-back dishes, refunds.
 ///
@@ -26,7 +30,16 @@ enum _Section { coupons, plans, drops, sales, settings }
 /// checks every write again, so hiding this is a courtesy, not the lock.
 class OffersAdminScreen extends StatefulWidget {
   /// Creates the screen.
-  const OffersAdminScreen({required this.admin, this.settings, super.key});
+  const OffersAdminScreen({
+    required this.admin,
+    this.settings,
+    this.section,
+    super.key,
+  });
+
+  /// The part to show, chosen by the shell's rail. Null: the screen keeps its
+  /// own chip row (the old layout, kept for previews).
+  final OffersSection? section;
 
   /// The deal values editor. Null: no "Deal values" section.
   final OfferSettingsAdmin? settings;
@@ -46,12 +59,26 @@ class _OffersAdminScreenState extends State<OffersAdminScreen> {
   List<AdminSale>? _sales;
   bool _failed = false;
   bool _loading = true;
+
+  /// A refusal, or money to hand back: stays until the manager moves on.
+  /// A plain success only flashes by.
   LocalizedText? _notice;
+
+  /// The row picked on wide screens; kept across the reload after a write.
+  String? _selected;
 
   @override
   void initState() {
     super.initState();
+    _section = widget.section ?? _section;
     _load();
+  }
+
+  @override
+  void didUpdateWidget(OffersAdminScreen old) {
+    super.didUpdateWidget(old);
+    final OffersSection? next = widget.section;
+    if (next != null && next != old.section) _go(next);
   }
 
   bool get _ar => context.appLanguage == AppLanguage.arabic;
@@ -80,15 +107,17 @@ class _OffersAdminScreenState extends State<OffersAdminScreen> {
     setState(() {
       _section = next;
       _notice = null;
+      _selected = null;
     });
     _load();
   }
 
   /// Shows what a write did, then reloads.
   Future<void> _after(AdminResult result) async {
+    if (!mounted) return;
     setState(() {
       _notice = switch (result) {
-        AdminResult.ok => const LocalizedText(ar: 'تم الحفظ', en: 'Saved'),
+        AdminResult.ok => null,
         AdminResult.notManager => const LocalizedText(
             ar: 'هذا الحساب ليس حساب مدير',
             en: 'This account is not a manager',
@@ -103,7 +132,11 @@ class _OffersAdminScreenState extends State<OffersAdminScreen> {
           ),
       };
     });
-    if (result == AdminResult.ok) await _load();
+    if (result != AdminResult.ok) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(_t('تم الحفظ', 'Saved'))));
+    await _load();
   }
 
   @override
@@ -112,6 +145,7 @@ class _OffersAdminScreenState extends State<OffersAdminScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
+        if (widget.section == null)
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           padding: EdgeInsetsDirectional.symmetric(
@@ -138,6 +172,13 @@ class _OffersAdminScreenState extends State<OffersAdminScreen> {
             ],
           ),
         ),
+        OfficePageHeader(
+          title: _section.label.resolve(language),
+          help: helpPageFor(ManagerTab.offers, _section),
+          trailing: <Widget>[
+            if (!_loading && !_failed) ..._add(),
+          ],
+        ),
         if (_notice != null)
           Padding(
             padding: EdgeInsetsDirectional.symmetric(
@@ -148,7 +189,7 @@ class _OffersAdminScreenState extends State<OffersAdminScreen> {
               _notice!.resolve(language),
               key: const ValueKey<String>('admin-notice'),
               style: context.type.capsuleLabel,
-              color: context.colors.olive,
+              color: context.colors.ember,
             ),
           ),
         Expanded(
@@ -179,31 +220,89 @@ class _OffersAdminScreenState extends State<OffersAdminScreen> {
     );
   }
 
+  // ── The one button ─────────────────────────────────────────────────────────
+
+  /// This part's single filled button, if it can add anything.
+  List<Widget> _add() {
+    final (String, Future<void> Function())? add = switch (_section) {
+      _Section.coupons => (_t('كوبون جديد', 'New coupon'), _newCoupon),
+      _Section.plans => (_t('خطة جديدة', 'New plan'), _newPlan),
+      _Section.drops => (_t('تأجيل طبق', 'Hold back a dish'), _newDrop),
+      _Section.sales || _Section.settings => null,
+    };
+    return <Widget>[
+      if (add != null)
+        OfficePrimaryButton(label: add.$1, icon: Icons.add, onPressed: add.$2),
+    ];
+  }
+
+  Future<void> _newCoupon() => _editCoupon(null);
+
+  Future<void> _editCoupon(AdminCoupon? initial) async {
+    final AdminCoupon? c = await showDialog<AdminCoupon>(
+      context: context,
+      builder: (_) => _CouponDialog(initial: initial),
+    );
+    if (c != null) await _after(await widget.admin.saveCoupon(c));
+  }
+
+  Future<void> _newPlan() => _editPlan(null);
+
+  Future<void> _editPlan(AdminPlan? initial) async {
+    final AdminPlan? p = await showDialog<AdminPlan>(
+      context: context,
+      builder: (_) => _PlanDialog(initial: initial),
+    );
+    if (p != null) await _after(await widget.admin.savePlan(p));
+  }
+
+  Future<void> _newDrop() async {
+    final AdminDrop? d = await showDialog<AdminDrop>(
+      context: context,
+      builder: (_) => const _DropDialog(),
+    );
+    if (d != null) {
+      await _after(await widget.admin.setDrop(d.itemId, d.publicFrom));
+    }
+  }
+
+  OfferList _list(
+    List<OfferItem> items, {
+    required String empty,
+    String? note,
+  }) =>
+      OfferList(
+        items: items,
+        empty: empty,
+        note: note,
+        selected: _selected,
+        onSelect: (String id) => setState(() => _selected = id),
+      );
+
+  /// A figure that reads left to right inside Arabic.
+  String _fig(String s) => _ar ? ltr(s) : s;
+
+  String _yesNo(bool v) => v ? _t('نعم', 'Yes') : _t('لا', 'No');
+
+  (String, String) _state(bool on) =>
+      (_t('الحالة', 'State'), on ? _t('مفعّل', 'On') : _t('متوقف', 'Off'));
+
   // ── Coupons ────────────────────────────────────────────────────────────────
 
   Widget _couponsList(BuildContext context) {
     final AppLanguage language = context.appLanguage;
     final List<AdminCoupon> list = _coupons ?? const <AdminCoupon>[];
-    return _ListFrame(
-      addLabel: _t('كوبون جديد', 'New coupon'),
-      onAdd: () async {
-        final AdminCoupon? c = await showDialog<AdminCoupon>(
-          context: context,
-          builder: (_) => const _CouponDialog(),
-        );
-        if (c != null) await _after(await widget.admin.saveCoupon(c));
-      },
-      empty: _t('لا كوبونات بعد', 'No coupons yet'),
-      children: <Widget>[
+    return _list(
+      <OfferItem>[
         for (final AdminCoupon c in list)
-          _Tile(
-            title: c.code,
-            titleLtr: true,
+          OfferItem(
+            id: c.code,
+            code: c.code,
+            title: couponWorth(
+              CouponTerms(kind: c.kind, value: c.value),
+              language,
+            ),
             subtitle: <String>[
-              couponWorth(
-                CouponTerms(kind: c.kind, value: c.value),
-                language,
-              ),
               if (c.firstOrderOnly) _t('الطلب الأول فقط', 'First order only'),
               if (c.maxRedemptions != null)
                 _t(
@@ -219,17 +318,35 @@ class _OffersAdminScreenState extends State<OffersAdminScreen> {
             on: c.active,
             onToggle: (bool on) async =>
                 _after(await widget.admin.saveCoupon(c.withActive(on))),
-            onTap: () async {
-              final AdminCoupon? edited = await showDialog<AdminCoupon>(
-                context: context,
-                builder: (_) => _CouponDialog(initial: c),
-              );
-              if (edited != null) {
-                await _after(await widget.admin.saveCoupon(edited));
-              }
-            },
+            onEdit: () => _editCoupon(c),
+            facts: <(String, String)>[
+              if (!c.minPlate.isZero)
+                (
+                  _t('أقل سعر للطبق', 'Minimum plate'),
+                  _fig(shekels(c.minPlate, language)),
+                ),
+              (
+                _t('أقصى عدد استخدامات', 'Max uses'),
+                c.maxRedemptions == null
+                    ? _t('بلا حد', 'No cap')
+                    : '${c.maxRedemptions}',
+              ),
+              (_t('لكل هاتف', 'Per phone'), '${c.perPhoneLimit}'),
+              (
+                _t('الطلب الأول فقط', 'First order only'),
+                _yesNo(c.firstOrderOnly),
+              ),
+              (
+                _t('ينتهي', 'Ends'),
+                c.endsAt == null
+                    ? _t('بلا تاريخ', 'No end date')
+                    : dayMonth(c.endsAt!, language),
+              ),
+              _state(c.active),
+            ],
           ),
       ],
+      empty: _t('لا كوبونات بعد', 'No coupons yet'),
     );
   }
 
@@ -238,24 +355,11 @@ class _OffersAdminScreenState extends State<OffersAdminScreen> {
   Widget _plansList(BuildContext context) {
     final AppLanguage language = context.appLanguage;
     final List<AdminPlan> list = _plans ?? const <AdminPlan>[];
-    return _ListFrame(
-      addLabel: _t('خطة جديدة', 'New plan'),
-      onAdd: () async {
-        final AdminPlan? p = await showDialog<AdminPlan>(
-          context: context,
-          builder: (_) => const _PlanDialog(),
-        );
-        if (p != null) await _after(await widget.admin.savePlan(p));
-      },
-      empty: _t('لا خطط بعد', 'No plans yet'),
-      note: _t(
-        'تغيير السعر لا يمسّ ما دفعه المشتركون. إيقاف الخطة يخفيها دون إنهاء اشتراك أحد.',
-        "A price change never touches what members already paid. Switching a "
-            'plan off hides it without ending anyone.',
-      ),
-      children: <Widget>[
+    return _list(
+      <OfferItem>[
         for (final AdminPlan p in list)
-          _Tile(
+          OfferItem(
+            id: p.code,
             title: _ar ? p.nameAr : p.nameEn,
             subtitle: <String>[
               shekels(p.price, language),
@@ -282,17 +386,31 @@ class _OffersAdminScreenState extends State<OffersAdminScreen> {
                 ),
               ),
             ),
-            onTap: () async {
-              final AdminPlan? edited = await showDialog<AdminPlan>(
-                context: context,
-                builder: (_) => _PlanDialog(initial: p),
-              );
-              if (edited != null) {
-                await _after(await widget.admin.savePlan(edited));
-              }
-            },
+            onEdit: () => _editPlan(p),
+            facts: <(String, String)>[
+              (_t('السعر', 'Price'), _fig(shekels(p.price, language))),
+              (_t('الأطباق', 'Plates'), '${p.plates}'),
+              (
+                _t('خصم البطاقة', 'Card discount'),
+                _fig('${p.memberBasisPoints ~/ 100}%'),
+              ),
+              (
+                _t('ساعات الوصول المبكر', 'Early access hours'),
+                '${p.earlyAccessHours}',
+              ),
+              (_t('المدة بالأيام', 'Days it lasts'), '${p.periodDays}'),
+              (_t('تنتقل عند التجديد', 'Carried over'), '${p.rolloverCap}'),
+              (_t('باقة لمرة واحدة', 'One-time pack'), _yesNo(p.isPack)),
+              _state(p.active),
+            ],
           ),
       ],
+      empty: _t('لا خطط بعد', 'No plans yet'),
+      note: _t(
+        'تغيير السعر لا يمسّ ما دفعه المشتركون. إيقاف الخطة يخفيها دون إنهاء اشتراك أحد.',
+        "A price change never touches what members already paid. Switching a "
+            'plan off hides it without ending anyone.',
+      ),
     );
   }
 
@@ -301,25 +419,11 @@ class _OffersAdminScreenState extends State<OffersAdminScreen> {
   Widget _dropsList(BuildContext context) {
     final AppLanguage language = context.appLanguage;
     final List<AdminDrop> list = _drops ?? const <AdminDrop>[];
-    return _ListFrame(
-      addLabel: _t('تأجيل طبق', 'Hold back a dish'),
-      onAdd: () async {
-        final AdminDrop? d = await showDialog<AdminDrop>(
-          context: context,
-          builder: (_) => const _DropDialog(),
-        );
-        if (d != null) {
-          await _after(await widget.admin.setDrop(d.itemId, d.publicFrom));
-        }
-      },
-      empty: _t('لا أطباق مؤجلة', 'No dishes held back'),
-      note: _t(
-        'المشتركون يصلون إليه قبل الجميع بحسب خطتهم. لا يُعرض لغيرهم حتى الموعد.',
-        'Members get it early, by their plan. Nobody else sees it until then.',
-      ),
-      children: <Widget>[
+    return _list(
+      <OfferItem>[
         for (final AdminDrop d in list)
-          _Tile(
+          OfferItem(
+            id: d.itemId,
             title: _dropName(d.itemId, language),
             subtitle: _t(
               'يُفتح للجميع ${dayMonth(d.publicFrom, language)} · '
@@ -327,11 +431,23 @@ class _OffersAdminScreenState extends State<OffersAdminScreen> {
               'Opens to everyone ${dayMonth(d.publicFrom, language)} · '
                   '${weekdayTime(d.publicFrom, language)}',
             ),
-            trailingLabel: _t('افتحه الآن', 'Release now'),
-            onTrailing: () async =>
+            actionLabel: _t('افتحه الآن', 'Release now'),
+            onAction: () async =>
                 _after(await widget.admin.setDrop(d.itemId, null)),
+            facts: <(String, String)>[
+              (
+                _t('يُفتح للجميع', 'Opens to everyone'),
+                '${dayMonth(d.publicFrom, language)} · '
+                    '${weekdayTime(d.publicFrom, language)}',
+              ),
+            ],
           ),
       ],
+      empty: _t('لا أطباق مؤجلة', 'No dishes held back'),
+      note: _t(
+        'المشتركون يصلون إليه قبل الجميع بحسب خطتهم. لا يُعرض لغيرهم حتى الموعد.',
+        'Members get it early, by their plan. Nobody else sees it until then.',
+      ),
     );
   }
 
@@ -340,28 +456,37 @@ class _OffersAdminScreenState extends State<OffersAdminScreen> {
   Widget _salesList(BuildContext context) {
     final AppLanguage language = context.appLanguage;
     final List<AdminSale> list = _sales ?? const <AdminSale>[];
-    return _ListFrame(
-      empty: _t('لا مبيعات بعد', 'No sales yet'),
-      note: _t(
-        'استرد فقط بعد انتهاء طلبات الزبون المفتوحة. الخادم يحسب المبلغ، وأنت تسلّمه يدًا بيد.',
-        'Refund only after the guest’s open orders finish. The server '
-            'works out the amount; you hand it back yourself.',
-      ),
-      children: <Widget>[
+    return _list(
+      <OfferItem>[
         for (final AdminSale s in list)
-          _Tile(
-            title: '${s.planCode} · ${shekels(s.amount, language)}',
-            titleLtr: true,
+          OfferItem(
+            id: s.id,
+            title: '${_fig(s.planCode)} · ${shekels(s.amount, language)}',
             subtitle: s.refunded
                 ? _t(
                     'مُسترد: ${shekels(s.refund ?? Money.zero, language)}',
                     'Refunded: ${shekels(s.refund ?? Money.zero, language)}',
                   )
                 : dayMonth(s.createdAt, language),
-            trailingLabel: s.refunded ? null : _t('استرداد', 'Refund'),
-            onTrailing: s.refunded ? null : () => _refund(s),
+            actionLabel: s.refunded ? null : _t('استرداد', 'Refund'),
+            onAction: s.refunded ? null : () => _refund(s),
+            facts: <(String, String)>[
+              (_t('المبلغ', 'Amount'), _fig(shekels(s.amount, language))),
+              (_t('تاريخ البيع', 'Sold'), dayMonth(s.createdAt, language)),
+              if (s.refunded)
+                (
+                  _t('المبلغ المعاد', 'Given back'),
+                  _fig(shekels(s.refund ?? Money.zero, language)),
+                ),
+            ],
           ),
       ],
+      empty: _t('لا مبيعات بعد', 'No sales yet'),
+      note: _t(
+        'استرد فقط بعد انتهاء طلبات الزبون المفتوحة. الخادم يحسب المبلغ، وأنت تسلّمه يدًا بيد.',
+        'Refund only after the guest’s open orders finish. The server '
+            'works out the amount; you hand it back yourself.',
+      ),
     );
   }
 
@@ -458,147 +583,6 @@ class _SectionChip extends StatelessWidget {
           ),
         ),
       );
-}
-
-class _ListFrame extends StatelessWidget {
-  const _ListFrame({
-    required this.children,
-    required this.empty,
-    this.addLabel,
-    this.onAdd,
-    this.note,
-  });
-
-  final List<Widget> children;
-  final String empty;
-  final String? addLabel;
-  final VoidCallback? onAdd;
-  final String? note;
-
-  @override
-  Widget build(BuildContext context) => ListView(
-        padding: EdgeInsetsDirectional.all(context.space.comfortable),
-        children: <Widget>[
-          if (note != null)
-            Padding(
-              padding: EdgeInsetsDirectional.only(bottom: context.space.base),
-              child: MawzoonText(
-                note!,
-                style: context.type.caption,
-                color: context.colors.inkSoft,
-              ),
-            ),
-          if (onAdd != null)
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: TactileFeedbackWell(
-                onPressed: onAdd,
-                semanticLabel: addLabel,
-                child: Container(
-                  constraints: const BoxConstraints(
-                    minHeight: ManagerMetrics.touchTarget,
-                  ),
-                  alignment: Alignment.center,
-                  padding: EdgeInsetsDirectional.symmetric(
-                    horizontal: context.space.comfortable,
-                  ),
-                  decoration: BoxDecoration(
-                    color: context.colors.ember,
-                    borderRadius: context.space.pillRadius,
-                  ),
-                  child: MawzoonText(
-                    addLabel ?? '',
-                    style: context.type.buttonLabel,
-                    color: context.colors.onEmber,
-                  ),
-                ),
-              ),
-            ),
-          SizedBox(height: context.space.base),
-          if (children.isEmpty)
-            MawzoonText(
-              empty,
-              style: context.type.body,
-              color: context.colors.inkSoft,
-            )
-          else
-            ...children,
-        ],
-      );
-}
-
-class _Tile extends StatelessWidget {
-  const _Tile({
-    required this.title,
-    required this.subtitle,
-    this.titleLtr = false,
-    this.on,
-    this.onToggle,
-    this.onTap,
-    this.trailingLabel,
-    this.onTrailing,
-  });
-
-  final String title;
-  final String subtitle;
-  final bool titleLtr;
-  final bool? on;
-  final ValueChanged<bool>? onToggle;
-  final VoidCallback? onTap;
-  final String? trailingLabel;
-  final VoidCallback? onTrailing;
-
-  @override
-  Widget build(BuildContext context) {
-    final Widget titleText = MawzoonText(title, style: context.type.dishName);
-    return Padding(
-      padding: EdgeInsetsDirectional.only(bottom: context.space.snug),
-      child: TactileFeedbackWell(
-        onPressed: onTap,
-        enabled: onTap != null,
-        semanticLabel: title,
-        child: Container(
-          constraints:
-              const BoxConstraints(minHeight: ManagerMetrics.touchTarget),
-          padding: EdgeInsetsDirectional.all(context.space.base),
-          decoration: BoxDecoration(
-            color: context.colors.structure,
-            borderRadius: context.space.surfaceRadius,
-            border: Border.all(color: context.colors.hairline),
-          ),
-          child: Row(
-            children: <Widget>[
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    titleLtr
-                        ? Directionality(
-                            textDirection: TextDirection.ltr,
-                            child: titleText,
-                          )
-                        : titleText,
-                    MawzoonText(
-                      subtitle,
-                      style: context.type.caption,
-                      color: context.colors.inkSoft,
-                    ),
-                  ],
-                ),
-              ),
-              if (on != null && onToggle != null)
-                Switch(value: on!, onChanged: onToggle),
-              if (trailingLabel != null)
-                TextButton(
-                  onPressed: onTrailing,
-                  child: Text(trailingLabel!),
-                ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
 }
 
 // ── Dialogs ─────────────────────────────────────────────────────────────────

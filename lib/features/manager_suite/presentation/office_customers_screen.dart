@@ -4,11 +4,15 @@ import '../../../core/localization/arabic_count.dart';
 import '../../../core/localization/localized_text.dart';
 import '../../../ui_primitives/text/mawzoon_text.dart';
 import '../../../ui_primitives/theme/theme_context.dart';
-import '../../offers/domain/offer_copy.dart' show ltr;
+import '../../offers/domain/offer_copy.dart' show ltr, shekels;
 import '../domain/customer_erasure.dart';
 import '../domain/office.dart';
 import '../domain/office_copy.dart';
+import '../domain/office_help.dart';
 import 'erase_customer_sheet.dart';
+import 'manager_layout.dart';
+import 'office_page_header.dart';
+import 'office_segmented.dart';
 import 'office_widgets.dart';
 
 /// Who comes back and who stopped. A customer is one verified phone (or an
@@ -94,32 +98,45 @@ class _OfficeCustomersScreenState extends State<OfficeCustomersScreen> {
     final AppLanguage language = context.appLanguage;
     final bool ar = language == AppLanguage.arabic;
     String t(String a, String e) => ar ? a : e;
+    final CustomerEraser? eraser = widget.eraser;
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        Padding(
-          padding: EdgeInsetsDirectional.fromSTEB(
-            context.space.comfortable,
-            0,
-            context.space.comfortable,
-            context.space.snug,
-          ),
-          child: OfficeChips(
-            chips: <OfficeChip>[
-              for (final CustomerSort s in CustomerSort.values)
-                OfficeChip(
-                  label: switch (s) {
-                    CustomerSort.spend => t('الأكثر إنفاقًا', 'Top spenders'),
-                    CustomerSort.recent => t('الأحدث', 'Most recent'),
-                    CustomerSort.away => t('غابوا 30 يومًا', 'Away 30 days'),
-                  },
-                  active: s == _sort,
-                  onTap: () {
-                    _sort = s;
-                    _load();
-                  },
-                ),
-            ],
-          ),
+        OfficePageHeader(
+          title: t('الزبائن', 'Customers'),
+          help: OfficeHelpPage.customers,
+          trailing: <Widget>[
+            OfficeSegmented<CustomerSort>(
+              values: CustomerSort.values,
+              selected: _sort,
+              label: (CustomerSort s) => switch (s) {
+                CustomerSort.spend => t('الأكثر إنفاقًا', 'Top spenders'),
+                CustomerSort.recent => t('الأحدث', 'Most recent'),
+                CustomerSort.away => t('غابوا 30 يومًا', 'Away 30 days'),
+              },
+              onSelected: (CustomerSort s) {
+                _sort = s;
+                _load();
+              },
+            ),
+            // Rare and irreversible: behind "⋯", not on the page.
+            if (eraser != null)
+              OfficeMenuButton(
+                key: const ValueKey<String>('customers.more'),
+                actions: <OfficeMenuAction>[
+                  OfficeMenuAction(
+                    key: const ValueKey<String>('customers.erase'),
+                    label: t(
+                      'حذف زبون (طلب حذف)',
+                      'Erase a customer (deletion request)',
+                    ),
+                    icon: Icons.person_remove_outlined,
+                    onTap: () =>
+                        showEraseCustomerSheet(context, eraser: eraser),
+                  ),
+                ],
+              ),
+          ],
         ),
         Expanded(
           child: _rows.isEmpty
@@ -129,86 +146,72 @@ class _OfficeCustomersScreenState extends State<OfficeCustomersScreen> {
                   emptyText: t('لا زبائن بعد', 'No customers yet'),
                   onRetry: _load,
                 )
-              : ListView(
-                  padding: EdgeInsetsDirectional.fromSTEB(
-                    context.space.comfortable,
-                    0,
-                    context.space.comfortable,
-                    context.space.section,
-                  ),
-                  children: <Widget>[
-                    for (final OfficeCustomer c in _rows)
-                      Padding(
-                        padding: EdgeInsetsDirectional.only(
-                          bottom: context.space.snug,
-                        ),
-                        child: _CustomerTile(
-                          customer: c,
-                          lastOrder: _ago(c.lastAt, language),
-                        ),
-                      ),
-                    if (!_end)
-                      Align(
-                        alignment: AlignmentDirectional.centerStart,
-                        child: OfficeChip(
-                          label: _more
-                              ? t('جارٍ التحميل…', 'Loading…')
-                              : t('عرض المزيد', 'Load more'),
-                          active: false,
-                          onTap: () {
-                            if (!_more) _load(more: true);
-                          },
-                        ),
-                      ),
-                    MawzoonText(
-                      t(
-                        'الزبون هنا رقم هاتف مؤكَّد. من أعاد تثبيت التطبيق دون تأكيد رقمه يظهر مرتين.',
-                        'A customer here is a confirmed phone. Someone who reinstalls without confirming appears twice.',
-                      ),
-                      style: context.type.caption,
-                      color: context.colors.inkFaint,
+              : Opacity(
+                  opacity: _loading ? ManagerLayout.staleOpacity : 1,
+                  child: SingleChildScrollView(
+                    padding: EdgeInsetsDirectional.fromSTEB(
+                      context.space.comfortable,
+                      0,
+                      context.space.comfortable,
+                      context.space.section,
                     ),
-                  ],
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: <Widget>[
+                        OfficeList(
+                          rows: <Widget>[
+                            for (final OfficeCustomer c in _rows)
+                              _CustomerTile(
+                                customer: c,
+                                lastOrder: _ago(c.lastAt, language),
+                                firstOrder: c.firstAt == null
+                                    ? null
+                                    : _ago(c.firstAt, language),
+                              ),
+                          ],
+                        ),
+                        SizedBox(height: context.space.base),
+                        if (!_end)
+                          Align(
+                            alignment: AlignmentDirectional.centerStart,
+                            child: OfficeChip(
+                              label: _more
+                                  ? t('جارٍ التحميل…', 'Loading…')
+                                  : t('عرض المزيد', 'Load more'),
+                              active: false,
+                              onTap: () {
+                                if (!_more) _load(more: true);
+                              },
+                            ),
+                          ),
+                        MawzoonText(
+                          t(
+                            'الزبون هنا رقم هاتف مؤكَّد. من أعاد تثبيت التطبيق دون تأكيد رقمه يظهر مرتين.',
+                            'A customer here is a confirmed phone. Someone who reinstalls without confirming appears twice.',
+                          ),
+                          style: context.type.caption,
+                          color: context.colors.inkFaint,
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
         ),
-        if (widget.eraser != null)
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: Padding(
-              padding: EdgeInsetsDirectional.symmetric(
-                horizontal: context.space.comfortable,
-                vertical: context.space.tight,
-              ),
-              child: OfficeChip(
-                key: const ValueKey<String>('customers.erase'),
-                label: t('حذف زبون (طلب حذف)', 'Erase a customer (deletion request)'),
-                active: false,
-                onTap: () => showEraseCustomerSheet(
-                  context,
-                  eraser: widget.eraser!,
-                ),
-              ),
-            ),
-          ),
       ],
     );
   }
 }
 
-/// `يومًا` agreed for "N days ago" in Arabic (the number leads).
-String daysCountedAr(int n) => arabicCounted(
-      n,
-      one: 'يوم واحد',
-      two: 'يومين',
-      few: 'أيام',
-      many: 'يومًا',
-    );
-
 class _CustomerTile extends StatelessWidget {
-  const _CustomerTile({required this.customer, required this.lastOrder});
+  const _CustomerTile({
+    required this.customer,
+    required this.lastOrder,
+    this.firstOrder,
+  });
 
   final OfficeCustomer customer;
   final String lastOrder;
+  final String? firstOrder;
 
   @override
   Widget build(BuildContext context) {
@@ -220,27 +223,40 @@ class _CustomerTile extends StatelessWidget {
         : (ar ? 'بلا رقم' : 'No number');
     final String stamps = c.stamps == null || c.stampTarget == null
         ? ''
-        : ' · ${ar ? 'أختام' : 'stamps'} ${c.stamps}/${c.stampTarget}';
-    final String spent =
-        ar ? ltr(c.spent.format(language)) : c.spent.format(language);
-    return OfficeCard(
+        : ' · ${ar ? 'أختام' : 'stamps'} ${ltr('${c.stamps}/${c.stampTarget}')}';
+    final String first = firstOrder == null
+        ? ''
+        : ' · ${ar ? 'أول طلب' : 'first order'} $firstOrder';
+    return Padding(
+      padding: EdgeInsetsDirectional.all(context.space.base),
       child: Row(
         children: <Widget>[
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                MawzoonText(who, style: context.type.dishName),
+                MawzoonText(
+                  who,
+                  style: context.type.dishName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
                 MawzoonText(
                   '${ar ? arabicOrders(c.orders) : '${c.orders} orders'} · '
-                  '${ar ? 'آخر طلب' : 'last order'} $lastOrder$stamps',
+                  '${ar ? 'آخر طلب' : 'last order'} $lastOrder$first$stamps',
                   style: context.type.caption,
                   color: context.colors.inkSoft,
                 ),
               ],
             ),
           ),
-          MawzoonText(spent, style: context.type.body),
+          SizedBox(width: context.space.snug),
+          ltrText(
+            context,
+            shekels(c.spent, language),
+            context.type.body,
+            color: context.colors.ink,
+          ),
         ],
       ),
     );

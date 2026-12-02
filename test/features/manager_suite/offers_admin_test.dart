@@ -146,8 +146,15 @@ void main() {
   group('coupons', () {
     testWidgets('lists them with their worth', (WidgetTester tester) async {
       await _open(tester, _Admin());
-      expect(find.text('FIRST20'), findsOneWidget);
-      expect(find.textContaining('خصم'), findsWidgets);
+      final Finder row = find.byKey(const ValueKey<String>('offer.FIRST20'));
+      expect(
+        find.descendant(of: row, matching: find.text('FIRST20')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: row, matching: find.textContaining('خصم')),
+        findsOneWidget,
+      );
     });
 
     testWidgets('a new percent coupon is saved in basis points',
@@ -228,7 +235,8 @@ void main() {
       final _Admin admin = _Admin();
       await _open(tester, admin);
       await _tab(tester, 'الخطط');
-      await tester.tap(find.text('12 طبقًا في الشهر'));
+      // Wide: the first plan is already open in the pane.
+      await tester.tap(find.byKey(const ValueKey<String>('offer.edit')));
       await tester.pump(const Duration(milliseconds: 400));
       await tester.enterText(
         find.widgetWithText(TextField, '516.00'),
@@ -248,7 +256,8 @@ void main() {
       final _Admin admin = _Admin();
       await _open(tester, admin);
       await _tab(tester, 'الخطط');
-      await tester.tap(find.text('12 طبقًا في الشهر'));
+      // Wide: the first plan is already open in the pane.
+      await tester.tap(find.byKey(const ValueKey<String>('offer.edit')));
       await tester.pump(const Duration(milliseconds: 400));
       await tester.enterText(find.widgetWithText(TextField, '516.00'), '0');
       await tester.tap(find.byKey(const ValueKey<String>('plan-save')));
@@ -289,8 +298,11 @@ void main() {
         (WidgetTester tester) async {
       await _open(tester, _Admin());
       await _tab(tester, 'المبيعات والاسترداد');
-      expect(find.text('استرداد'), findsOneWidget, reason: 'only s1');
+      expect(find.text('استرداد'), findsOneWidget, reason: 's1 is picked');
       expect(find.textContaining('مُسترد'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey<String>('offer.s2')));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('استرداد'), findsNothing);
     });
 
     testWidgets('backing out refunds nothing', (WidgetTester tester) async {
