@@ -1,7 +1,7 @@
 # Module 17 — Back office redesign
 
 **Status:** Shipped (R1–R12) and re-checked 2026-12-02. Analyzer 0 errors. Full suite: 1514 pass,
-25 goldens fail with the same pixel counts as on `ce433d6` (which fails 31). Not committed.
+25 goldens fail with the same pixel counts as on `ce433d6` (which fails 31). Committed as `66b4a7a`, not pushed.
 
 Mockup: https://claude.ai/code/artifact/30cdd7c6-386b-42b9-81c9-254d213d34b2
 Scope: `lib/features/manager_suite/**`, `lib/main_manager.dart`. No server, RPC or write-path changes.
@@ -12,8 +12,7 @@ Scope: `lib/features/manager_suite/**`, `lib/main_manager.dart`. No server, RPC 
   redesigned. It was already failing before.
 - Help copy in `office_help.dart` was wrong and was fixed (Ahmed approved): order search matches the
   last **2** phone digits, not 4; Recipes has no note field and shows no author.
-- Open, older than this module: stock amounts are forced left-to-right (`inventory_screen.dart`
-  `_StoreCard`), so Arabic shows the number left of «كجم»; read right-to-left the unit comes first.
+- Arabic stock amount order: fixed in `module-17b-stock-amount-order.md`.
 
 ## Re-check 2026-12-02
 

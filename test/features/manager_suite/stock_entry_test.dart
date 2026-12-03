@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mawzoon/core/localization/arabic_count.dart';
+import 'package:mawzoon/core/localization/localized_text.dart';
 import 'package:mawzoon/core/measure/quantity.dart';
 import 'package:mawzoon/features/manager_suite/application/manager_suite_controller.dart';
 import 'package:mawzoon/features/manager_suite/domain/inventory_ledger.dart';
 import 'package:mawzoon/features/manager_suite/domain/raw_ingredient.dart';
 import 'package:mawzoon/features/manager_suite/domain/stock_entry.dart';
 import 'package:mawzoon/features/manager_suite/presentation/inventory_screen.dart';
+import 'package:mawzoon/features/manager_suite/presentation/quantity_text.dart';
 import 'package:mawzoon/features/manager_suite/presentation/stock_count_screen.dart';
 import 'package:mawzoon/ui_primitives/motion/motion.dart';
 import 'package:mawzoon/ui_primitives/theme/theme.dart';
@@ -148,7 +150,10 @@ void main() {
 
       await t.enterText(find.byType(TextField), '15');
       await t.pump();
-      expect(find.text('27.40 كجم'), findsOneWidget);
+      expect(
+        find.text(stockAmountText(Quantity.kilograms(27.4), AppLanguage.arabic)),
+        findsOneWidget,
+      );
 
       await t.tap(_button('سجّل الاستلام'));
       await t.pumpAndSettle();

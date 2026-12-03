@@ -16,6 +16,7 @@ import '../domain/raw_ingredient.dart';
 import 'inventory_screen.dart';
 import 'manager_layout.dart';
 import 'office_page_header.dart';
+import 'quantity_text.dart';
 
 /// The recipe calibrator.
 ///
@@ -604,15 +605,12 @@ class _DrawPreview extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
-                  Directionality(
-                    textDirection: TextDirection.ltr,
-                    child: Text(
-                      line.value.format(language),
-                      style: context.type.macroUnit.copyWith(
-                        color: factor == 1
-                            ? context.colors.inkSoft
-                            : context.colors.ember,
-                      ),
+                  QuantityText(
+                    line.value,
+                    style: context.type.macroUnit.copyWith(
+                      color: factor == 1
+                          ? context.colors.inkSoft
+                          : context.colors.ember,
                     ),
                   ),
                 ],

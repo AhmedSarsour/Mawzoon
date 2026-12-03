@@ -11,6 +11,7 @@ import '../../../ui_primitives/theme/theme_context.dart';
 import '../application/manager_suite_controller.dart';
 import '../domain/raw_ingredient.dart';
 import '../domain/stock_entry.dart';
+import 'quantity_text.dart';
 
 /// Opens count mode over the inventory.
 Future<void> showStockCount(
@@ -296,21 +297,18 @@ class _CountRow extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
-                Row(
-                  mainAxisSize: MainAxisSize.min,
+                Wrap(
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: <Widget>[
                     MawzoonText(
                       ar ? 'في الدفتر: ' : 'On the book: ',
                       style: context.type.caption,
                       color: context.colors.inkFaint,
                     ),
-                    Directionality(
-                      textDirection: TextDirection.ltr,
-                      child: Text(
-                        onBook.format(language),
-                        style: context.type.caption
-                            .copyWith(color: context.colors.inkFaint),
-                      ),
+                    QuantityText(
+                      onBook,
+                      style: context.type.caption
+                          .copyWith(color: context.colors.inkFaint),
                     ),
                   ],
                 ),
@@ -372,32 +370,53 @@ class StockAmountField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Arabic reads number then unit, so left to right: unit, sign, number.
+    // The field itself stays LTR, or a trailing "." jumps to the other end.
+    final bool arabic = context.appLanguage == AppLanguage.arabic;
+    final Widget unitLabel = Text(
+      unit.bulk.resolve(context.appLanguage),
+      style: context.type.capsuleLabel.copyWith(color: context.colors.inkSoft),
+    );
+    final Widget? signLabel = sign == null
+        ? null
+        : Text(
+            sign!,
+            style: context.type.sectionTitle
+                .copyWith(color: context.colors.olive),
+          );
+    final Widget? leading = arabic
+        ? Row(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              unitLabel,
+              if (signLabel != null) ...<Widget>[
+                SizedBox(width: context.space.base),
+                signLabel,
+              ],
+            ],
+          )
+        : signLabel;
     final InputDecoration base = mawzoonInputDecoration(
       context,
       hint: '—',
-      prefix: sign == null
+      prefix: leading == null
           ? null
           : Padding(
               padding: EdgeInsetsDirectional.symmetric(
                 horizontal: context.space.base,
               ),
-              child: Text(
-                sign!,
-                style: context.type.sectionTitle.copyWith(
-                  color: context.colors.olive,
-                ),
-              ),
+              child: leading,
             ),
     );
     return Semantics(
       label: semanticLabel,
       child: Directionality(
-        // "12.4 kg" stays in that order inside an Arabic row.
         textDirection: TextDirection.ltr,
         child: TextField(
           controller: controller,
           onChanged: onChanged,
           autofocus: autofocus,
+          textAlign: arabic ? TextAlign.right : TextAlign.left,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
           inputFormatters: <TextInputFormatter>[
             FilteringTextInputFormatter.allow(RegExp('[0-9٠-٩۰-۹.,٫]')),
@@ -406,16 +425,22 @@ class StockAmountField extends StatelessWidget {
           cursorColor: context.colors.ember,
           style: context.type.dishName.copyWith(color: context.colors.ink),
           decoration: base.copyWith(
+            contentPadding: arabic
+                ? EdgeInsets.only(
+                    right: context.space.base,
+                    top: context.space.base,
+                    bottom: context.space.base,
+                  )
+                : null,
             // Always shown (suffixText only appears once typing starts): the
             // unit is what stops "12.4" being read as grams.
-            suffixIcon: Padding(
-              padding: EdgeInsetsDirectional.only(end: context.space.base),
-              child: Text(
-                unit.bulk.resolve(context.appLanguage),
-                style: context.type.capsuleLabel
-                    .copyWith(color: context.colors.inkSoft),
-              ),
-            ),
+            suffixIcon: arabic
+                ? null
+                : Padding(
+                    padding:
+                        EdgeInsetsDirectional.only(end: context.space.base),
+                    child: unitLabel,
+                  ),
             suffixIconConstraints: const BoxConstraints(),
             enabledBorder: invalid
                 ? OutlineInputBorder(

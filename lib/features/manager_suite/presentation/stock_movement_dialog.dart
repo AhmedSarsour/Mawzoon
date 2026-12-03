@@ -9,6 +9,7 @@ import '../../../ui_primitives/theme/theme_context.dart';
 import '../application/manager_suite_controller.dart';
 import '../domain/raw_ingredient.dart';
 import '../domain/stock_entry.dart';
+import 'quantity_text.dart';
 import 'stock_count_screen.dart';
 
 /// Records a delivery, a write-off or a count for one ingredient.
@@ -107,11 +108,6 @@ class _StockMovementDialogState extends State<StockMovementDialog> {
       StockMovement.writeOff => ar ? 'سجّل الهدر' : 'Record write-off',
     };
 
-    Widget ltr(String text, TextStyle style) => Directionality(
-          textDirection: TextDirection.ltr,
-          child: Text(text, style: style),
-        );
-
     return Dialog(
       backgroundColor: context.colors.canvas,
       shape: RoundedRectangleBorder(
@@ -137,9 +133,9 @@ class _StockMovementDialogState extends State<StockMovementDialog> {
                     style: context.type.capsuleLabel,
                     color: context.colors.inkSoft,
                   ),
-                  ltr(
-                    onHand.format(language),
-                    context.type.capsuleLabel
+                  QuantityText(
+                    onHand,
+                    style: context.type.capsuleLabel
                         .copyWith(color: context.colors.inkSoft),
                   ),
                 ],
@@ -222,17 +218,17 @@ class _StockMovementDialogState extends State<StockMovementDialog> {
                       Row(
                         mainAxisSize: MainAxisSize.min,
                         children: <Widget>[
-                          ltr(
-                            onHand.format(language),
-                            context.type.caption.copyWith(
+                          QuantityText(
+                            onHand,
+                            style: context.type.caption.copyWith(
                               color: context.colors.inkFaint,
                               decoration: TextDecoration.lineThrough,
                             ),
                           ),
                           SizedBox(width: context.space.snug),
-                          ltr(
-                            after.format(language),
-                            context.type.sectionTitle.copyWith(
+                          QuantityText(
+                            after,
+                            style: context.type.sectionTitle.copyWith(
                               // A write-off past zero is allowed (the book can
                               // run short) but shown in the warning tone.
                               color: after.minorUnits < 0

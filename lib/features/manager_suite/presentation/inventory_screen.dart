@@ -19,6 +19,7 @@ import 'manager_layout.dart';
 import 'office_page_header.dart';
 import 'office_segmented.dart';
 import 'office_widgets.dart';
+import 'quantity_text.dart';
 import 'stock_count_screen.dart';
 import 'stock_movement_dialog.dart';
 
@@ -593,18 +594,13 @@ class _StockCard extends StatelessWidget {
                     ),
                   ),
                   SizedBox(width: context.space.snug),
-                  Directionality(
-                    // A measurement is a Latin expression even in an Arabic
-                    // sentence: "12.4 kg" must not be reordered.
-                    textDirection: TextDirection.ltr,
-                    child: Text(
-                      onHand.format(language),
-                      style: context.type.macroUnit.copyWith(
-                        fontSize: 12,
-                        color: onHand.isZero
-                            ? context.colors.protein
-                            : context.colors.ink,
-                      ),
+                  QuantityText(
+                    onHand,
+                    style: context.type.macroUnit.copyWith(
+                      fontSize: 12,
+                      color: onHand.isZero
+                          ? context.colors.protein
+                          : context.colors.ink,
                     ),
                   ),
                 ],
