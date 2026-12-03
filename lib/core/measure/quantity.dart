@@ -131,6 +131,11 @@ final class Quantity implements Comparable<Quantity> {
     return Quantity._(next < 0 ? 0 : next, unit);
   }
 
+  /// The book after writing [other] off: below zero when it held less, because
+  /// the server (`adjust_stock`) stores that shortfall until the next count.
+  Quantity minusIntoShortfall(Quantity other) =>
+      Quantity._(minorUnits - _sameUnit(other, 'minusIntoShortfall'), unit);
+
   /// Scaled by a factor, rounded to the minor unit.
   Quantity operator *(num factor) {
     if (factor < 0) {
@@ -142,13 +147,14 @@ final class Quantity implements Comparable<Quantity> {
   /// How many times [other] fits into this, as a whole number.
   ///
   /// The question inventory actually asks: how many more portions can the line
-  /// make? A part portion is not a portion, so this floors.
+  /// make? A part portion is not a portion, so this floors; a book in
+  /// shortfall fits none.
   int howManyFit(Quantity other) {
     final int divisor = _sameUnit(other, 'howManyFit');
     if (divisor <= 0) {
       throw ArgumentError.value(other, 'other', 'must be greater than zero');
     }
-    return minorUnits ~/ divisor;
+    return minorUnits <= 0 ? 0 : minorUnits ~/ divisor;
   }
 
   /// Whether this is at least [other].

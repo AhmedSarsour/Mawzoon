@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mawzoon/core/localization/arabic_count.dart';
 import 'package:mawzoon/core/localization/localized_text.dart';
 import 'package:mawzoon/core/measure/quantity.dart';
+import 'package:mawzoon/core/menu/mawzoon_catalog.dart';
 import 'package:mawzoon/features/manager_suite/application/manager_suite_controller.dart';
 import 'package:mawzoon/features/manager_suite/domain/inventory_ledger.dart';
 import 'package:mawzoon/features/manager_suite/domain/raw_ingredient.dart';
@@ -12,6 +13,7 @@ import 'package:mawzoon/features/manager_suite/presentation/quantity_text.dart';
 import 'package:mawzoon/features/manager_suite/presentation/stock_count_screen.dart';
 import 'package:mawzoon/ui_primitives/motion/motion.dart';
 import 'package:mawzoon/ui_primitives/theme/theme.dart';
+import 'package:mawzoon/ui_primitives/theme/theme_context.dart';
 
 const BundledMawzoonFonts _fonts = BundledMawzoonFonts();
 
@@ -55,6 +57,25 @@ void main() {
         Quantity.kilograms(7.4),
       );
     });
+  });
+
+  test('writing off more than the book holds leaves what the server stores',
+      () {
+    final Quantity short =
+        Quantity.fromMinorUnits(-600000, MeasureUnit.gram);
+    expect(
+      applyMovement(
+        Quantity.kilograms(12.4),
+        StockMovement.writeOff,
+        Quantity.kilograms(13),
+      ),
+      short,
+    );
+    final InventoryLedger ledger = InventoryLedger()
+      ..setCount(RawStore.chickenBreast, Quantity.kilograms(12.4))
+      ..writeOff(RawStore.chickenBreast, Quantity.kilograms(13));
+    expect(ledger.onHand(RawStore.chickenBreast), short);
+    expect(ledger.portionsFor(MawzoonCatalog.herbGrilledBreast.id), 0);
   });
 
   test('items agree with their count', () {
@@ -161,6 +182,35 @@ void main() {
         suite.ledger.onHand(RawStore.chickenBreast),
         Quantity.kilograms(27.4),
       );
+    });
+
+    testWidgets('a write-off past zero: preview and card show the shortfall',
+        (WidgetTester t) async {
+      await pumpInventory(t);
+      await t.tap(
+        find.bySemanticsLabel(RegExp('^${RawStore.chickenBreast.name.ar},')),
+      );
+      await t.pumpAndSettle();
+      await t.tap(_button('هدر'));
+      await t.pump();
+      await t.enterText(find.byType(TextField), '13');
+      await t.pump();
+      final Finder short = find.text(
+        stockAmountText(
+          Quantity.fromMinorUnits(-600000, MeasureUnit.gram),
+          AppLanguage.arabic,
+        ),
+      );
+      Color? colour() => t.widget<Text>(short).style?.color;
+      final Color warning =
+          t.element(find.byType(InventoryScreen)).colors.protein;
+      expect(short, findsOneWidget);
+      expect(colour(), warning);
+
+      await t.tap(_button('سجّل الهدر'));
+      await t.pumpAndSettle();
+      expect(short, findsOneWidget, reason: 'the store card');
+      expect(colour(), warning);
     });
 
     testWidgets('a write-off takes away', (WidgetTester t) async {

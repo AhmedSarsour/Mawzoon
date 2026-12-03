@@ -136,7 +136,7 @@ void main() {
     });
   }
 
-  // The server's book may go below zero (a shortfall); the preview can't.
+  // A shortfall as it arrives from the server's book.
   Future<void> short(WidgetTester t, {Size? size, double scale = 1}) async {
     final ManagerSuiteController suite = await _pump(
       t,

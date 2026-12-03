@@ -91,6 +91,13 @@ void main() {
       expect(store.minorUnits, (50000 - 37300) * 1000);
     });
 
+    test('a book in shortfall fits no portions, never a negative number', () {
+      final Quantity short =
+          Quantity.grams(100).minusIntoShortfall(Quantity.grams(700));
+      expect(short.minorUnits, -600000);
+      expect(short.howManyFit(Quantity.grams(220)), 0);
+    });
+
     test('how many portions fit floors, because a part portion is none', () {
       expect(Quantity.grams(1000).howManyFit(Quantity.grams(220)), 4);
       expect(Quantity.grams(880).howManyFit(Quantity.grams(220)), 4);

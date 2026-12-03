@@ -214,7 +214,7 @@ final class InventoryLedger {
   /// Records waste, a staff meal, or anything else that left without a sale.
   void writeOff(RawIngredient ingredient, Quantity amount) {
     _requireUnit(ingredient, amount);
-    _onHand[ingredient] = onHand(ingredient) - amount;
+    _onHand[ingredient] = onHand(ingredient).minusIntoShortfall(amount);
   }
 
   /// Deducts the raw draw of one placed order.

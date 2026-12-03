@@ -598,7 +598,7 @@ class _StockCard extends StatelessWidget {
                     onHand,
                     style: context.type.macroUnit.copyWith(
                       fontSize: 12,
-                      color: onHand.isZero
+                      color: onHand.minorUnits <= 0
                           ? context.colors.protein
                           : context.colors.ink,
                     ),

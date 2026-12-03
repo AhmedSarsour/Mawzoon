@@ -41,7 +41,7 @@ Quantity applyMovement(
     switch (movement) {
       StockMovement.count => amount,
       StockMovement.delivery => onHand + amount,
-      StockMovement.writeOff => onHand - amount,
+      StockMovement.writeOff => onHand.minusIntoShortfall(amount),
     };
 
 String _asciiNumber(String s) {
