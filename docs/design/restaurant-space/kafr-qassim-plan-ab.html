@@ -1,0 +1,1091 @@
+<title>Mawzoon Two Layouts</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+<style>
+/* Layout: an architect's brief — risks first, then the 3D model, the dimensioned plan, zone-by-zone reasoning, rejected options, money check. */
+:root{
+  --bg:#F8F7F3; --surface:#EFEBE4; --surface-2:#E6E1D8; --ink:#232624; --ink-soft:#5E625C; --hair:#D7D1C6;
+  --ember:#B4501F; --ember-fill:#DE6B35; --olive:#3F6B4A; --carb:#9A6C1E; --steel:#6F7D84; --wcblue:#3F6F8F;
+  --scene-bg:#E8E3D9;
+  --z-family:color-mix(in oklab,var(--olive) 15%,var(--bg));
+  --z-main:color-mix(in oklab,var(--ember-fill) 11%,var(--bg));
+  --z-kitchen:color-mix(in oklab,var(--steel) 17%,var(--bg));
+  --z-wc:color-mix(in oklab,var(--wcblue) 14%,var(--bg));
+  --z-out:color-mix(in oklab,var(--ink) 6%,var(--bg));
+  --f-display:"Plus Jakarta Sans",system-ui,sans-serif;
+  --f-body:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-ar:"IBM Plex Sans Arabic","Geeza Pro","Noto Sans Arabic",Tahoma,sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  color-scheme:dark;
+  --bg:#111312; --surface:#1C1F1D; --surface-2:#252926; --ink:#ECE8E0; --ink-soft:#A2A79E; --hair:#343935;
+  --ember:#EA8A5C; --ember-fill:#DE6B35; --olive:#86B48F; --carb:#D6A653; --steel:#9EABB1; --wcblue:#86AFCB;
+  --scene-bg:#1A1D1B;
+}}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#111312; --surface:#1C1F1D; --surface-2:#252926; --ink:#ECE8E0; --ink-soft:#A2A79E; --hair:#343935;
+  --ember:#EA8A5C; --ember-fill:#DE6B35; --olive:#86B48F; --carb:#D6A653; --steel:#9EABB1; --wcblue:#86AFCB;
+  --scene-bg:#1A1D1B;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:400 16px/1.6 var(--f-body);
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 64px}
+.wrap{max-width:1120px;margin:0 auto}
+.ar{font-family:var(--f-ar);direction:rtl;unicode-bidi:isolate}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0;letter-spacing:-.01em}
+h1{font-size:clamp(30px,5vw,48px);font-weight:800;line-height:1.08}
+h2{font-size:clamp(22px,3vw,30px);font-weight:700;line-height:1.2}
+h3{font-size:18px;font-weight:700}
+p{margin:0;max-width:68ch}
+a{color:var(--ember)}
+.eyebrow{font:500 12px/1.4 var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-soft)}
+.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+section{padding-block:48px 8px;display:grid;gap:20px}
+.lede{color:var(--ink-soft);font-size:18px;max-width:64ch}
+
+header.top{padding-block:40px 8px;display:grid;gap:14px}
+.facts{display:flex;flex-wrap:wrap;gap:8px 18px;color:var(--ink-soft);font:400 13px/1.5 var(--f-mono)}
+.facts b{color:var(--ink);font-weight:500}
+
+/* risks */
+.risks{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
+.risk{border:1px solid var(--hair);border-inline-start:3px solid var(--ember);background:var(--surface);padding:14px 16px;border-radius:6px;display:grid;gap:6px}
+.risk h3{font-size:15.5px}
+.risk p{font-size:14.5px;color:var(--ink-soft)}
+
+/* verdict */
+.verdict{display:grid;grid-template-columns:1.1fr 1fr;gap:28px;align-items:start}
+@media (max-width:820px){.verdict{grid-template-columns:1fr}}
+.answer{font:800 clamp(26px,3.6vw,38px)/1.15 var(--f-display)}
+.answer em{font-style:normal;color:var(--ember)}
+.why-list{display:grid;gap:10px;margin:0;padding:0;list-style:none}
+.why-list li{display:grid;grid-template-columns:28px 1fr;gap:10px;font-size:15px}
+.why-list li span.n{font:500 12px/24px var(--f-mono);color:var(--ember);border:1px solid var(--hair);border-radius:50%;width:24px;height:24px;text-align:center}
+.budget{display:grid;gap:10px}
+.bar{display:flex;height:40px;border-radius:6px;overflow:hidden;border:1px solid var(--hair)}
+.bar div{display:flex;align-items:center;justify-content:center;font:500 12px var(--f-mono);color:var(--ink);white-space:nowrap;overflow:hidden}
+.legend-rows{display:grid;gap:6px;font-size:14px}
+.legend-rows div{display:grid;grid-template-columns:14px 1fr auto;gap:10px;align-items:center}
+.sw{width:14px;height:14px;border-radius:3px;border:1px solid var(--hair)}
+.checks{width:100%;border-collapse:collapse;font-size:14px}
+.checks td,.checks th{padding:7px 8px;border-bottom:1px solid var(--hair);text-align:start;vertical-align:top}
+.checks th{font:500 11px var(--f-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--ink-soft)}
+.ok{color:var(--olive);font-weight:600}
+.tbl{overflow-x:auto}
+
+/* 3D */
+.viewer{position:relative;border:1px solid var(--hair);border-radius:10px;overflow:hidden;background:var(--scene-bg)}
+#scene{display:block;width:100%;height:min(68vh,620px);min-height:380px;touch-action:none;cursor:grab}
+#scene:active{cursor:grabbing}
+#labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.lbl{position:absolute;transform:translate(-50%,-100%);background:color-mix(in oklab,var(--bg) 88%,transparent);border:1px solid var(--hair);
+  border-radius:5px;padding:2px 7px;white-space:nowrap;text-align:center;line-height:1.25;box-shadow:0 1px 3px rgb(0 0 0/.12)}
+.lbl .a{font:600 12.5px var(--f-ar);display:block}
+.lbl .e{font:400 10.5px var(--f-mono);color:var(--ink-soft);display:block}
+.lbl.hide{display:none}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+button.chip{font:500 13px var(--f-body);color:var(--ink);background:var(--surface);border:1px solid var(--hair);border-radius:999px;padding:6px 12px;cursor:pointer}
+button.chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button.chip:focus-visible,input:focus-visible{outline:2px solid var(--ember);outline-offset:2px}
+.hint{font:400 12px var(--f-mono);color:var(--ink-soft)}
+.fail{padding:40px;text-align:center;color:var(--ink-soft)}
+
+/* plan */
+.planbox{border:1px solid var(--hair);border-radius:10px;background:var(--bg);overflow-x:auto}
+#plan{display:block;width:100%;min-width:640px;height:auto}
+.wall{fill:var(--ink)}
+.glass{fill:color-mix(in oklab,var(--wcblue) 30%,var(--bg));stroke:var(--wcblue);stroke-width:1}
+.lowwall{fill:none;stroke:var(--ink);stroke-width:1.4}
+.furn{fill:var(--surface);stroke:var(--ink-soft);stroke-width:1}
+.furn.fam{fill:color-mix(in oklab,var(--olive) 30%,var(--bg))}
+.furn.emb{fill:color-mix(in oklab,var(--ember-fill) 45%,var(--bg))}
+.eq{fill:color-mix(in oklab,var(--steel) 30%,var(--bg));stroke:var(--steel);stroke-width:1.1}
+.eq.hot{fill:color-mix(in oklab,var(--ember-fill) 30%,var(--bg))}
+.eq.carb{fill:color-mix(in oklab,var(--carb) 30%,var(--bg))}
+.eq.cold{fill:color-mix(in oklab,var(--olive) 30%,var(--bg))}
+.hood{fill:none;stroke:var(--steel);stroke-width:1.2;stroke-dasharray:6 4}
+.mash{stroke:var(--carb);stroke-width:3;stroke-dasharray:2 3}
+.door{fill:none;stroke:var(--ink-soft);stroke-width:1}
+.zfam{fill:var(--z-family)} .zmain{fill:var(--z-main)} .zkit{fill:var(--z-kitchen)} .zwc{fill:var(--z-wc)} .zout{fill:var(--z-out)}
+.zstore{fill:color-mix(in oklab,var(--steel) 26%,var(--bg))}
+.park{fill:color-mix(in oklab,var(--ink) 12%,var(--bg))}
+.pline{stroke:var(--bg);stroke-width:2}
+.bay-ember{fill:color-mix(in oklab,var(--ember-fill) 28%,var(--bg))}
+.bay-acc{fill:color-mix(in oklab,var(--wcblue) 32%,var(--bg))}
+.dim{stroke:var(--ink-soft);stroke-width:1}
+.dimt{font:500 12px var(--f-mono);fill:var(--ink-soft)}
+.zl{font:600 14px var(--f-ar);fill:var(--ink)}
+.zle{font:400 10px var(--f-mono);fill:var(--ink-soft);letter-spacing:.04em}
+.mk circle{fill:var(--ember-fill);stroke:var(--bg);stroke-width:2}
+.mk text{font:600 11px var(--f-mono);fill:#fff}
+.mk{cursor:pointer}
+.mk:focus-visible circle{stroke:var(--ink);stroke-width:3}
+.path-main{stroke:var(--ember);fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;opacity:.85}
+.path-fam{stroke:var(--olive);fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;opacity:.9}
+.path-pick{stroke:var(--ember);fill:none;stroke-width:2.4;stroke-dasharray:7 6;stroke-linecap:round;opacity:.9}
+.path-staff{stroke:var(--steel);fill:none;stroke-width:2.2;stroke-dasharray:2 5;stroke-linecap:round}
+.air-sup{fill:none;stroke:var(--wcblue);stroke-width:1.4}
+.air-arrow{stroke:var(--wcblue);stroke-width:2;fill:none;marker-end:url(#arr)}
+.air-t{font:600 12px var(--f-mono);fill:var(--wcblue)}
+.air-pill{fill:var(--bg);stroke:var(--wcblue);stroke-width:1}
+.turn{fill:none;stroke:var(--wcblue);stroke-dasharray:3 3}
+#gPaths,#gAir{transition:opacity .2s}
+.off{opacity:0;pointer-events:none}
+
+.keylist{columns:3 260px;column-gap:28px;padding:0;margin:0;list-style:none;font-size:14px}
+.keylist li{break-inside:avoid;display:grid;grid-template-columns:26px 1fr;gap:8px;padding:5px 6px;border-radius:5px}
+.keylist li.flash{background:color-mix(in oklab,var(--ember-fill) 18%,var(--bg))}
+.keylist .k{font:600 11px/20px var(--f-mono);background:var(--ember-fill);color:#fff;border-radius:50%;width:20px;height:20px;text-align:center}
+.pathkey{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--ink-soft)}
+.pathkey span{display:inline-flex;align-items:center;gap:6px}
+.pathkey i{display:inline-block;width:26px;height:0;border-top:3px solid}
+
+/* zone notes */
+.zone{display:grid;gap:14px;border-top:1px solid var(--hair);padding-top:28px}
+.zone-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px}
+.zone-head .ar{font-size:20px;font-weight:600;color:var(--ink-soft)}
+.items{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px}
+.item{background:var(--surface);border-radius:8px;padding:14px 16px;display:grid;gap:6px;align-content:start}
+.item h3{font-size:15.5px;display:flex;gap:8px;align-items:baseline}
+.item h3 .k{font:600 11px/18px var(--f-mono);background:var(--ember-fill);color:#fff;border-radius:50%;min-width:18px;height:18px;text-align:center;flex:none}
+.item p{font-size:14.5px}
+.item .base{font-size:12.5px;color:var(--ink-soft);font-family:var(--f-mono);line-height:1.5}
+.item .base b{color:var(--ink);font-weight:500}
+
+.eqt{width:100%;border-collapse:collapse;font-size:14px;min-width:720px}
+.eqt th,.eqt td{padding:9px 10px;border-bottom:1px solid var(--hair);text-align:start;vertical-align:top}
+.eqt th{font:500 11px var(--f-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--ink-soft)}
+.eqt td:first-child{font-weight:600;white-space:nowrap}
+.no{color:var(--ember);font-weight:600}
+
+/* alternatives */
+.alts{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+.alt{border:1px solid var(--hair);border-radius:10px;padding:16px;display:grid;gap:10px;align-content:start}
+.alt.rec{border:2px solid var(--ember)}
+.alt .tag{font:500 11px var(--f-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--ink-soft)}
+.alt.rec .tag{color:var(--ember)}
+.alt svg{width:100%;height:auto;display:block}
+.alt ul{margin:0;padding-inline-start:18px;font-size:14px;display:grid;gap:4px}
+.alt .mt{font:400 10px var(--f-ar)}
+
+/* calculator */
+.calc{display:grid;grid-template-columns:1fr 1fr;gap:24px;background:var(--surface);border-radius:10px;padding:20px}
+@media (max-width:760px){.calc{grid-template-columns:1fr}}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.fields label{display:grid;gap:4px;font-size:13px;color:var(--ink-soft)}
+.fields input{font:500 16px var(--f-mono);padding:8px 10px;border:1px solid var(--hair);border-radius:6px;background:var(--bg);color:var(--ink);width:100%}
+.out{display:grid;gap:8px;align-content:center}
+.big{font:800 44px/1 var(--f-display);color:var(--ember)}
+.small{font-size:13px;color:var(--ink-soft)}
+
+ol.steps{margin:0;padding-inline-start:22px;display:grid;gap:8px;max-width:76ch}
+ol.steps li{padding-inline-start:4px}
+.ask{display:grid;gap:8px;background:var(--surface);border-radius:8px;padding:14px 16px;font-size:14.5px}
+.src{font-size:13.5px;display:grid;gap:4px;padding-inline-start:18px;margin:0}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+[hidden]{display:none!important}
+.switch{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--bg);padding-block:10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;border-bottom:1px solid var(--hair)}
+.switch button.chip{font-size:14px;padding:9px 16px}
+.cmp{width:100%;border-collapse:collapse;font-size:14px;min-width:520px}
+.cmp th,.cmp td{text-align:start;vertical-align:top;padding:8px 10px;border-bottom:1px solid var(--hair)}
+.cmp th{font:500 11px var(--f-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--ink-soft)}
+.cmp td:first-child{font-weight:600}
+.zplay{fill:color-mix(in oklab,#D6A653 32%,var(--bg))}
+.furn.play{fill:#D6A653;fill-opacity:.38}
+.screen{fill:var(--olive)}
+.screen.low{fill-opacity:.45}
+.langs{display:flex;gap:6px;margin-inline-start:auto}
+svg{direction:ltr}
+:root[lang="ar"] body,:root[lang="ar"] body *{font-family:var(--f-ar)!important;letter-spacing:0!important;text-transform:none!important}
+:root[lang="ar"] .lbl .e,:root[lang="ar"] .zone-head .ar{display:none}
+</style>
+
+<div class="wrap">
+
+<header class="top">
+  <div class="eyebrow" data-i="0">Architect's brief · Main street, Kafr Qasim · 3 units × 5.00 × 9.00 m</div>
+  <h1 data-i="1">Mawzoon <span class="ar">موزون</span>, Kafr Qasim</h1>
+  <p class="lede" data-i="2">One healthy fast-casual restaurant across all three units: a kitchen you can watch, an ordering line that matches the app, quieter seating with its own door, and a quick pickup for app orders.</p>
+  <div class="facts">
+    <span data-i="3"><b>135 m²</b> inside</span><span data-i="4"><b>30 m²</b> covered terrace</span><span data-i="5"><b>34</b> seats</span>
+    <span data-only="A" data-i="6"><b>2</b> toilets (1 accessible)</span><span data-only="BC" data-i="7"><b>2</b> toilets (both accessible)</span><span data-only="BC" data-i="8"><b>10 m²</b> play room</span><span data-i="9"><b>45 m²</b> kitchen + store (33%)</span><span data-i="10">parking <b>shared</b> with the other shops</span>
+  </div>
+</header>
+
+<div class="switch" role="group" aria-label="Choose a layout">
+  <button class="chip" data-design="A" data-i="11">A · Separate family room</button>
+  <button class="chip" data-design="B" data-i="12">B · One 1.8 m screen + play room</button>
+  <button class="chip" data-design="C" data-i="13">C · Mixed privacy + play room</button>
+  <span class="small" data-i="14">The 3D model, floor plan and details follow this switch.</span>
+  <span class="langs" role="group" aria-label="Language"><button class="chip" data-lang="ar" lang="ar">عربي</button><button class="chip" data-lang="en" lang="en">English</button></span>
+</div>
+
+<section aria-labelledby="b-h">
+  <div class="eyebrow" data-i="15">The three options</div>
+  <h2 id="b-h" data-i="16">B and C work if an engineer lets you open the wall</h2>
+  <p data-i="17">B and C remove about 6.7 m of the wall between two units, under the roof sitting area. If that wall carries the roof you need columns and a steel beam, and the engineer may say no. Ask this before anything else.</p>
+  <div class="tbl"><table class="cmp">
+    <tr><th></th><th data-i="18">A · separate room</th><th data-i="19">B · one 1.8 m screen</th><th data-i="20">C · mixed privacy</th></tr>
+    <tr><td data-i="21">Being seen</td><td data-i="22">Private</td><td data-i="23">Private when seated, and for most people standing</td><td data-i="24">Customer chooses: open, half hidden, or hidden</td></tr>
+    <tr><td data-i="25">Being heard</td><td data-i="26">Much quieter</td><td data-i="27">Voices go over the screen</td><td data-i="28">Noisiest of the three. Acoustic ceiling matters most here</td></tr>
+    <tr><td data-i="29">Feel</td><td data-i="30">Two rooms</td><td data-i="31">One room in two halves</td><td data-i="32">One open room</td></tr>
+    <tr><td data-i="33">Air conditioning</td><td data-i="34">3 zones</td><td data-i="35">1 dining zone + play room vent</td><td data-i="36">Same as B</td></tr>
+    <tr><td data-i="37">Toilets</td><td data-i="38">One in each room</td><td data-i="39">Back to back</td><td data-i="40">Same as B</td></tr>
+    <tr><td data-i="41">Play room</td><td data-i="42">None</td><td data-i="43">2.9 × 3.4 m</td><td data-i="44">Same as B</td></tr>
+    <tr><td data-i="45">Seats</td><td><span class="mono">34</span></td><td><span class="mono">34</span></td><td><span class="mono">34</span></td></tr>
+    <tr><td data-i="46">Building work</td><td data-i="47">Two openings</td><td data-i="48">Most of one wall</td><td data-i="49">Most of one wall</td></tr>
+  </table></div>
+
+  <h3 data-i="50">Where the toilets go</h3>
+  <p data-i="51">In the far corner, every man would walk through the quiet side to reach them. B and C put the pair on the line between the two sides, so men enter from the hall and women from the quiet side.</p>
+  <div class="alts" id="wcframes"></div>
+
+  <h3 data-i="52">Play room: calm enough that nobody camps</h3>
+  <div class="items" style="grid-template-columns:repeat(auto-fit,minmax(min(400px,100%),1fr))">
+    <div class="item"><h3 data-i="53">Up to age 4</h3><p data-i="54">Small children tire sooner and make less noise than a mixed-age crowd. Your safety engineer sets how many fit; don't advertise a number before that.</p><p class="base" data-i="55">Door sign: <span class="ar" dir="rtl">للأطفال حتى عمر 4 سنوات · بمسؤولية الأهل</span></p></div>
+    <div class="item"><h3 data-i="56">Quiet toys only</h3><p data-i="57">No slide, ball pit, climbing frame or screen. Blocks, books, a soft mat. It keeps a baby busy while parents eat, and gives older kids no reason to ask to stay.</p></div>
+    <div class="item"><h3 data-i="58">Noise stays inside</h3><p data-i="59">Glass walls to the ceiling (not 1.8 m), a self-closing door with finger guards, safety glass, soft floor. Parents pick a seat facing the glass; ask the architect to draw those sightlines.</p></div>
+    <div class="item"><h3 data-i="60">3 × 4.5 m would cost seats</h3><p data-i="61">The 10 m² room keeps all 34 seats. A longer room removes one booth, so 4 seats.</p></div>
+  </div>
+
+  <h3 data-i="62">What backs each claim</h3>
+  <div class="tbl"><table class="cmp">
+    <tr><th data-i="63">Claim</th><th data-i="64">Backing</th><th data-i="65">How sure</th></tr>
+    <tr><td data-i="66">31 to 60 guests need 2 toilets and 2 basins</td><td><a href="https://he.wikisource.org/wiki/%D7%AA%D7%A7%D7%A0%D7%95%D7%AA_%D7%A8%D7%99%D7%A9%D7%95%D7%99_%D7%A2%D7%A1%D7%A7%D7%99%D7%9D_(%D7%AA%D7%A0%D7%90%D7%99_%D7%AA%D7%91%D7%A8%D7%95%D7%90%D7%94_%D7%A0%D7%90%D7%95%D7%AA%D7%99%D7%9D_%D7%9C%D7%91%D7%AA%D7%99_%D7%90%D7%95%D7%9B%D7%9C)" data-i="67">1983 sanitation rules, reg. 54</a></td><td data-i="68">Law text read</td></tr>
+    <tr><td data-i="69">A ventilated lobby before the toilet (B has one on each side)</td><td data-i="70">Same rules, reg. 54(c)</td><td data-i="71">Law text read. Ask the licensing officer how it applies</td></tr>
+    <tr><td data-i="72">Accessible toilet: one shared by both, or one for women and one for men. So B makes both accessible</td><td><a href="https://che.org.il/wp-content/uploads/2016/10/%D7%AA%D7%A7%D7%A0%D7%95%D7%AA-%D7%A0%D7%92%D7%99%D7%A9%D7%95%D7%AA1.pdf" data-i="73">Accessibility regulations (copy)</a></td><td data-i="74">Search excerpt. Confirm with an accessibility consultant</td></tr>
+    <tr><td data-i="75">1.8 m hides seated people and most standing adults</td><td data-i="76">Typical eye height: about 1.2 m seated, 1.5 to 1.7 m standing</td><td data-i="77">My estimate</td></tr>
+    <tr><td data-i="78">A screen stops sight much better than sound</td><td data-i="79">Ceiling height and absorbers change how clearly diners hear each other (<a href="https://www.jstage.jst.go.jp/article/ast/41/1/41_E19211/_article">Culling 2020</a>)</td><td data-i="80">I found no study comparing a 1.8 m screen with a wall</td></tr>
+    <tr><td data-i="81">Children keep playing after the meal</td><td data-i="82"><a href="https://www.emerald.com/yc/article-abstract/19/1/105/386889/Young-consumers-in-fast-food-restaurants">Kellershohn, 300 families</a>: 65% of children used the play room, 81% of those after eating</td><td data-i="83">Fast-food chains, from a search excerpt. Longer stays are likely, not measured</td></tr>
+    <tr><td data-i="84">Booths do not make people stay longer</td><td data-i="85"><a href="https://ecommons.cornell.edu/bitstream/handle/1813/71790/Robson10_The_impact_of_restaurant_table_characteristics_on_meal_duration_and_spending.pdf">Kimes &amp; Robson 2004</a>, 1,400+ meals: 46.8 min at booth-type tables, 46.5 at open ones</td><td data-i="86">One US restaurant, from a search excerpt</td></tr>
+    <tr><td data-i="87">Play equipment safety</td><td><a href="https://www.gov.il/BlobFolder/legalinfo/israeli_accessibility_standards/he/sitedocs_TekenYisraeli1498.doc" data-i="88">Israeli Standard 1498</a></td><td data-i="89">Not confirmed for an indoor restaurant room. Ask your safety engineer and insurer</td></tr>
+  </table></div>
+</section>
+
+<section aria-labelledby="risks-h">
+  <div class="eyebrow" data-i="90">Read this first</div>
+  <h2 id="risks-h" data-i="91">Six things that can stop the project</h2>
+  <div class="risks">
+    <div class="risk"><h3 data-i="92">1 · Shop permit ≠ restaurant permit</h3><p data-i="93">These units are approved as shops. A restaurant is a different use: you need a change-of-use building permit and a business license. Check that the plot plan (<span class="ar">תב"ע</span>) allows food before you spend a shekel.</p></div>
+    <div class="risk"><h3 data-i="94">2 · Your family sits above the restaurant</h3><p data-i="95">The roof is an outdoor family sitting area. Kitchen exhaust must blow out well away from it, so measure the chimney height from where people sit. Keep the fan and AC units far from the seating. Fan at the chimney top, plus an odour filter (electrostatic + carbon). Homes behind need the same care.</p></div>
+    <div class="risk" data-only="BC"><h3 data-i="96">3 · The wall between units may hold the building up</h3><p data-i="97">B and C remove about 6.7 m of it and cut the 3.3 m counter opening in the other one. A structural engineer must approve both and specify the columns and beams.</p></div>
+    <div class="risk" data-only="A"><h3 data-i="98">3 · The walls between units may hold the building up</h3><p data-i="99">This plan cuts a 3.3 m counter opening and a 1 m lounge opening into those walls. A structural engineer must approve each one and specify the beam above it (lintel).</p></div>
+    <div class="risk"><h3 data-i="100">4 · Electricity takes months</h3><p data-i="101">An all-electric kitchen (combi oven, induction, dishwasher, fridges, AC) needs a bigger 3-phase supply. Ask the Israel Electric Corporation now; upgrades are slow.</p></div>
+    <div class="risk"><h3 data-i="102">5 · The 1 m step is a legal problem</h3><p data-i="103">Restaurants over 50 m² must be wheelchair-accessible. A 1 m rise needs about 12 m of ramp (1:12 slope) or a platform lift. The plan uses a lift.</p></div>
+    <div class="risk"><h3 data-i="104">6 · Cars reversing into a main street</h3><p data-i="105">At school and prayer peaks, a car backing out into traffic is the accident and the complaint. Paint a one-way in/out loop through the parking.</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="ans-h">
+  <div class="eyebrow" data-i="106">The question: how many m² do you need?</div>
+  <div class="verdict">
+    <div style="display:grid;gap:18px">
+      <h2 id="ans-h" class="answer" data-i="107">Use all <em>135 m²</em>. The third unit buys the family lounge, and the lounge is the reason families pick you.</h2>
+      <ul class="why-list">
+        <li data-only="BC"><span class="n">1</span><span data-i="108"><b>The third unit holds the quiet side.</b> It fits the quiet seats, the play room and the women's toilet behind a screen.</span></li>
+        <li data-only="A"><span class="n">1</span><span data-i="109"><b>A private space needs its own room.</b> In 90 m² the "family corner" is a screened end of the same hall: everyone still sees everyone. A separate unit with its own door is private without a sign saying so.</span></li>
+        <li><span class="n">2</span><span data-i="110"><b>You get licensed once.</b> The business license is tied to the approved plan. Growing later means new drawings, a new inspection, and building work while you are open.</span></li>
+        <li><span class="n">3</span><span data-i="111"><b>Pickup peaks need kitchen room.</b> School pickup and after-prayer rushes are bursts of app orders. A full 45 m² unit fits a real line plus a packing station that doesn't block the cooks.</span></li>
+        <li><span class="n">4</span><span data-i="112"><b>The money works.</b> With example numbers, the lounge covers the rent you give up with about 4 extra plates a day. Check it with your own numbers <a href="#money">below</a>.</span></li>
+      </ul>
+    </div>
+    <div class="budget">
+      <div class="eyebrow" data-i="113">Where the 135 m² go</div>
+      <div class="bar" data-only="BC" role="img" aria-label="Kitchen and store 45 square metres, main hall 34, quiet side 30, play room 10, toilets 16"><div style="flex:45;background:var(--z-kitchen)">45</div><div style="flex:34;background:var(--z-main)">34</div><div style="flex:30;background:var(--z-family)">30</div><div style="flex:10;background:#D6A65355">10</div><div style="flex:16;background:var(--z-wc)">16</div></div>
+      <div class="bar" data-only="A" role="img" aria-label="Kitchen and store 45 square metres, main hall 39, family lounge 40, toilets 11">
+        <div style="flex:45;background:var(--z-kitchen)">45</div>
+        <div style="flex:39;background:var(--z-main)">39</div>
+        <div style="flex:40;background:var(--z-family)">40</div>
+        <div style="flex:11;background:var(--z-wc)">11</div>
+      </div>
+      <p class="small" data-only="BC" data-i="114">Order: kitchen, main hall, quiet side, play room, toilets with lobbies.</p>
+      <div class="legend-rows" data-only="A">
+        <div><span class="sw" style="background:var(--z-kitchen)"></span><span data-i="115">Kitchen + 8 m² store <span class="ar">مطبخ ومخزن</span></span><span class="mono">33%</span></div>
+        <div><span class="sw" style="background:var(--z-main)"></span><span data-i="116">Main hall, line, pickup <span class="ar">القاعة الرئيسية</span></span><span class="mono">29%</span></div>
+        <div><span class="sw" style="background:var(--z-family)"></span><span data-i="117">Family lounge <span class="ar">ركن العائلة</span></span><span class="mono">30%</span></div>
+        <div><span class="sw" style="background:var(--z-wc)"></span><span data-i="118">Two toilets <span class="ar">حمّامان</span></span><span class="mono">8%</span></div>
+      </div>
+      <p class="small" data-i="119">Fast-casual kitchens usually take 25–35% of the floor. Under 30% bottlenecks at peak; 33% leaves room for app orders.</p>
+      <div class="tbl"><table class="checks">
+        <tr><th data-i="120">Legal check</th><th data-i="121">Needed</th><th data-i="122">This plan</th></tr>
+        <tr><td data-i="123">Kitchen (restaurant)</td><td class="mono" data-i="124">≥ 12 m² (+1 per 10 seats over 30)</td><td class="ok mono" data-i="125">≈ 37 m²</td></tr>
+        <tr><td data-i="126">Storeroom</td><td class="mono" data-i="127">≥ 8 m²</td><td class="ok mono" data-i="128">8.1 m²</td></tr>
+        <tr><td data-i="129">Toilets, 31–60 guests</td><td class="mono" data-i="130">2 toilets + 2 sinks</td><td class="ok mono">2 + 2</td></tr>
+        <tr><td data-i="131">Accessible toilet (&gt; 50 m²)</td><td data-i="132">required, inside</td><td class="ok"><span data-only="A" data-i="133">yes, main hall</span><span data-only="BC" data-i="134">yes, both</span></td></tr>
+        <tr><td data-i="135">Kitchen sinks</td><td class="mono">≥ 3</td><td class="ok mono">4</td></tr>
+        <tr><td data-i="136">Hood + chimney, grease separator</td><td data-i="137">required</td><td class="ok" data-i="138">planned</td></tr>
+      </table></div>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="model-h">
+  <div class="eyebrow" data-i="139">See it</div>
+  <h2 id="model-h" data-i="140">Walk around it</h2>
+  <div class="toolbar">
+    <div class="seg" role="group" aria-label="Camera views">
+      <button class="chip" data-view="overview" aria-pressed="true" data-i="141">From the street</button>
+      <button class="chip" data-view="top" data-i="142">From above</button>
+      <button class="chip" data-view="walkin" data-i="143">Walking in</button>
+      <button class="chip" data-view="family" data-i="144"><span data-only="A">Family lounge</span><span data-only="BC">Quiet seating</span></button>
+      <button class="chip" data-view="kitchen" data-i="145">Kitchen</button>
+      <button class="chip" data-view="pickup" data-i="146">From the car</button>
+      <button class="chip" data-view="play" data-only="BC" data-i="147">Play room</button>
+      <button class="chip" data-view="wc" data-only="BC" data-i="148">Toilets</button>
+    </div>
+    <div class="seg" role="group" aria-label="Layers">
+      <button class="chip" id="tWalls" aria-pressed="false" data-i="149">Low walls</button>
+      <button class="chip" id="tLabels" aria-pressed="true" data-i="150">Labels</button>
+      <button class="chip" id="tPaths3" aria-pressed="true" data-i="151">Paths</button>
+    </div>
+  </div>
+  <div class="viewer">
+    <canvas id="scene" aria-label="Interactive 3D model of the restaurant"></canvas>
+    <div id="labels" aria-hidden="true"></div>
+  </div>
+  <div class="hint" data-i="152">Drag to turn · scroll or pinch to zoom · right-drag or two fingers to slide. No roof is drawn, so you see inside. Furniture and machines are to scale.</div>
+</section>
+
+<section aria-labelledby="plan-h">
+  <div class="eyebrow" data-i="153">Floor plan · cut at 1.2 m · metres</div>
+  <h2 id="plan-h" data-i="154">The plan, numbered</h2>
+  <div class="toolbar">
+    <div class="pathkey">
+      <span data-i="155"><i style="border-color:var(--ember)"></i>Walk-in customer</span>
+      <span data-i="156"><i style="border-color:var(--olive)"></i>Quiet side / family</span>
+      <span data-i="157"><i style="border-color:var(--ember);border-top-style:dashed"></i>App pickup</span>
+      <span data-i="158"><i style="border-color:var(--steel);border-top-style:dotted"></i>Staff and goods</span>
+    </div>
+    <div class="seg">
+      <button class="chip" id="tPaths" aria-pressed="true" data-i="159">Paths</button>
+      <button class="chip" id="tAir" aria-pressed="false" data-i="160">Air and pressure</button>
+    </div>
+  </div>
+  <div class="planbox"><svg id="plan" role="img" aria-label="Dimensioned floor plan of the three units"></svg></div>
+  <p class="small" data-i="161">The kitchen sits at the left-hand end because that is your free outside wall: the chimney climbs it, and the bin store stands beside it.</p>
+  <ol class="keylist" id="keylist"></ol>
+</section>
+
+<section aria-labelledby="z-h">
+  <div class="eyebrow" data-i="162">Every choice, with the why</div>
+  <h2 id="z-h" data-i="163">Zone by zone</h2>
+
+  <div class="zone">
+    <div class="zone-head"><h3 style="font-size:20px" data-i="164">Street, parking and terrace</h3><span class="ar">الواجهة والمواقف</span></div>
+    <div class="items">
+      <div class="item"><h3 data-i="165">One sign across all 15 m</h3><p data-i="166">Three shopfronts read as three small shops. One continuous sign band over all three reads as one big restaurant.</p><p class="base" data-i="167"><b>Based on:</b> Gestalt "common region": things inside one frame are seen as one thing. A driver at 50 km/h gets about 3 seconds of looking.</p></div>
+      <div class="item"><h3 data-i="168">Pole sign at the parking entrance</h3><p data-i="169">A sign at right angles to the road is visible from far down the street. A sign flat on the facade is only seen once you are next to it.</p><p class="base" data-i="170"><b>Based on:</b> roadside-sign practice: drivers look ahead, not sideways.</p></div>
+      <div class="item"><h3 data-i="171"><span class="k">27</span>Agree on 2 short-stay pickup bays</h3><p data-i="172">Parking is shared, so ask the other shops for two 10-minute bays near the stairs. Until they agree, promise customers a fast pickup, never a parking space.</p></div>
+      <div class="item"><h3 data-i="173"><span class="k">25</span>Platform lift next to the family door</h3><p data-i="174">The law requires step-free entry. A lift fits in 1.5 × 1.5 m; a ramp would eat a 12 m strip of parking. Families with strollers use it every day.</p><p class="base" data-i="175"><b>Based on:</b> Israeli accessibility regulations (over 50 m²); "curb-cut effect": what you build for wheelchairs helps strollers, carts and grandparents too.</p></div>
+      <div class="item"><h3 data-i="176"><span class="k">26</span>Wide stairs between door and window</h3><p data-i="177">One 3.6 m stair serves both the main door and the pickup window, with handrails. Six steps of about 17 cm.</p><p class="base" data-i="178"><b>Based on:</b> 1.00 m rise ÷ 6 = 16.7 cm per step, a comfortable public stair.</p></div>
+      <div class="item"><h3 data-i="179">Pergola and planter rail</h3><p data-i="180">The 2 m terrace gets a slatted pergola and a planter rail along the 1 m drop. Shade keeps sun off the glass, which cuts AC load, and the drop needs a guard rail by law.</p><p class="base" data-i="181"><b>Based on:</b> fall protection at a 1 m drop; solar gain through glass is the biggest summer AC load.</p></div>
+    </div>
+  </div>
+
+  <div class="zone">
+    <div class="zone-head"><h3 style="font-size:20px" data-i="182">Main hall and ordering line</h3><span class="ar">القاعة الرئيسية وخط الطلب</span></div>
+    <div class="items">
+      <div class="item"><h3 data-i="183"><span class="k">1</span>Main door on the counter side, with an air curtain</h3><p data-i="184">You walk in and the line is right there. The door also sits far from the family side. At peak it opens hundreds of times; the air curtain keeps the cool air in and the street dust and noise out.</p><p class="base" data-i="185"><b>Based on:</b> shortest path to the first action (lazy-user rule); AC losses through busy doors.</p></div>
+      <div class="item"><h3 data-i="186"><span class="k">2</span>Two screens, then food to the table</h3><p data-i="187">The screens stand beside the queue, away from the door. Order on a screen, in the app or at the counter, take a table number, and staff bring the food.</p></div>
+      <div class="item"><h3 data-i="188"><span class="k">3</span>App pickup shelves right inside the door</h3><p data-i="189">Heated cubbies built into the wall: staff load them from the kitchen side, and customers take their bag from the hall side. App users are in and out in about 15 seconds without joining the line.</p><p class="base" data-i="190"><b>Based on:</b> the digital-pickup shelves of fast-casual chains (Sweetgreen, Chipotle). This works with your app's "track your order" feature.</p></div>
+      <div class="item"><h3 data-i="191"><span class="k">5</span>Open assembly line: protein → carb → fibre</h3><p data-i="192">The line follows the same order as the app's build-a-plate screen. Customers watch their plate being built and weighed on a scale at each station. <span class="ar">موزون</span> literally means "weighed".</p><p class="base" data-i="193"><b>Based on:</b> "labor illusion" (Buell &amp; Norton, 2011): people value food more when they see the work. Seeing it made also backs up a "healthy" claim. Matching the app is mental-model consistency.</p></div>
+      <div class="item"><h3 data-i="194">Menu board in three numbered columns</h3><p data-i="195">Above the line: <span class="ar">بروتين · نشويات · ألياف</span>, numbered 1 → 2 → 3 in the direction the line moves, so the order is clear whichever way you read. Three choices at a time, not a wall of items.</p><p class="base" data-i="196"><b>Based on:</b> Hick's law: fewer options at each step means faster decisions and a faster line.</p></div>
+      <div class="item"><h3 data-i="197"><span class="k">7</span>Window bar facing the street</h3><p data-i="198">Four stools for people eating alone, like workers and students. At night the lit, busy bar works as a free billboard for every passing car.</p><p class="base" data-i="199"><b>Based on:</b> prospect-refuge theory: some people want to see out (prospect). Visible diners are social proof to passers-by.</p></div>
+      <div class="item"><h3 data-i="200"><span class="k">8</span>Banquette of 2-person tables</h3><p data-i="201">A long bench along the wall with four small tables that push together into tables for 4 or 6. The 1.8 m aisle fits trays, wheelchairs (1.5 m turning circle) and people heading to the quieter side.</p><p class="base" data-i="202"><b>Based on:</b> flexible seating keeps more seats in use; accessibility turning space.</p></div>
+    </div>
+  </div>
+
+  <div class="zone" data-only="BC">
+    <div class="zone-head"><h3 style="font-size:20px" data-i="203">Quiet seating: screens, not a room</h3><span class="ar">جلسات هادئة</span></div>
+    <div class="items">
+      <div class="item" data-only="B"><h3 data-i="204"><span class="k">13</span>1.8 m screen with a turn at the opening</h3><p data-i="205">Solid up to 1.4 m, wooden lattice above so light passes. A second short screen behind the opening blocks the straight view from the hall.</p></div>
+      <div class="item" data-only="C"><h3 data-i="206"><span class="k">13</span>Separate screens, two heights</h3><p data-i="207">1.4 m hides a seated person from most angles and keeps the room open. 1.8 m only around the 6 most private seats. Lower than 1.4 m leaves heads showing.</p></div>
+      <div class="item" data-only="C"><h3 data-i="208"><span class="k">30</span>12 open, 16 semi-private, 6 most private</h3><p data-i="209">Open: the hall. Semi-private: two booths and the banquette. Most private: the middle booth and the screened 2-top. The middle booth is the quietest, away from both the door and the play room.</p></div>
+      <div class="item"><h3 data-i="210"><span class="k">9</span>Keep the second front door</h3><p data-i="211">Anyone who wants the quieter side comes from the lift and sits down without passing the queue. Sign it <span class="ar">جلسات هادئة</span>, not by who it is for.</p></div>
+      <div class="item"><h3 data-i="212"><span class="k">11</span>Three booths and a banquette</h3><p data-i="213">22 seats. The banquette 2-tops push together for a big family, and the aisle to the play room is about 2 m wide.</p></div>
+      <div class="item"><h3 data-i="214"><span class="k">29</span>Play room in the far back corner</h3><p data-i="215">Furthest from both doors, so a small child has the whole quiet side to cross before reaching the street.</p></div>
+    </div>
+  </div>
+
+  <div class="zone" data-only="A">
+    <div class="zone-head"><h3 style="font-size:20px" data-i="216">Family lounge: privacy without a sign</h3><span class="ar">ركن العائلة</span></div>
+    <div class="items">
+      <div class="item"><h3 data-i="217">Call it "Family lounge", never "women's section"</h3><p data-i="218">Women in groups, families and couples choose it by themselves; men alone default to the hall. Nobody is sent anywhere, so it feels natural rather than enforced.</p><p class="base" data-i="219"><b>Based on:</b> choice architecture: a good default steers better than a rule. A label like "women only" adds stigma and turns families with men away.</p></div>
+      <div class="item"><h3 data-i="220"><span class="k">9</span>Its own front door</h3><p data-i="221">Families come up from the lift and walk straight in. They never pass the men's queue or the window bar.</p><p class="base" data-i="222"><b>Based on:</b> this removes the most uncomfortable moment of the visit. Arab restaurants call it a family entrance.</p></div>
+      <div class="item"><h3 data-i="223"><span class="k">10</span>Wooden mashrabiya screens behind the glass</h3><p data-i="224">Diners see out, but the street doesn't see in. At night the room is brighter than the street, so plain glass turns into a shop window; the screens matter most after dark.</p><p class="base" data-i="225"><b>Based on:</b> how glass behaves with light (the brighter side is the visible side); a local, familiar way to give privacy.</p></div>
+      <div class="item"><h3 data-i="226"><span class="k">13</span>L-shaped turn at the inside opening</h3><p data-i="227">The 1 m opening from the hall sits at the back, behind a mashrabiya screen, so you turn before you see in. Waiters and family members pass through; strangers can't look through.</p><p class="base" data-i="228"><b>Based on:</b> prospect-refuge theory: this room is the refuge. Breaking the straight line of sight gives privacy without a closed door.</p></div>
+      <div class="item"><h3 data-i="229"><span class="k">11</span><span class="k">12</span>High-back booths and one big table</h3><p data-i="230">Three booths for 4 with high backs give every table its own privacy. A 6-seat table fits the size of a real Kafr Qasim family.</p><p class="base" data-i="231"><b>Based on:</b> booths are the most-requested seats in any restaurant because your back is covered.</p></div>
+      <div class="item"><h3 data-i="232">Order from the table</h3><p data-i="233">A QR code on each table opens the app to order and pay, and a staff member brings the food. Women never have to queue in the hall. This would be a future app feature, a dine-in "table number".</p><p class="base" data-i="234"><b>Based on:</b> one tap instead of a walk through the hall: the lazy-user rule.</p></div>
+      <div class="item"><h3 data-i="235"><span class="k">14</span>Its own toilet, with baby changing</h3><p data-i="236">Women and mothers never need to cross the hall. A mirror, shelf and fold-down changing table.</p><p class="base" data-i="237"><b>Based on:</b> the law requires 2 toilets for 31–60 guests anyway, so put the second one where it does the most good.</p></div>
+      <div class="item"><h3 data-i="238">Softer and warmer than the hall</h3><p data-i="239">Wood floor, olive fabric, warm dimmable lights, acoustic panels, and its own AC thermostat.</p><p class="base" data-i="240"><b>Based on:</b> the room's look tells people who it is for, so no sign is needed.</p></div>
+    </div>
+  </div>
+
+  <div class="zone" data-only="BC">
+    <div class="zone-head"><h3 style="font-size:20px" data-i="241">Toilets back to back</h3><span class="ar">الحمّامات</span></div>
+    <div class="items">
+      <div class="item"><h3 data-i="242"><span class="k">14</span>Women: enter from the quiet side</h3><p data-i="243">1.6 × 2.1 m inside, behind its own lobby with a basin and a changing shelf. Sliding door.</p></div>
+      <div class="item"><h3 data-i="244"><span class="k">15</span>Men: enter from the hall</h3><p data-i="245">The mirror image. One shared plumbing wall, so one set of pipes. A changing shelf here too, for fathers.</p></div>
+      <div class="item"><h3 data-i="246"><span class="k">16</span>Open basin in the hall</h3><p data-i="247">For washing before and after eating, without queueing at a toilet.</p></div>
+    </div>
+  </div>
+
+  <div class="zone" data-only="A">
+    <div class="zone-head"><h3 style="font-size:20px" data-i="248">Toilets and handwashing</h3><span class="ar">الحمّامات والمغسلة</span></div>
+    <div class="items">
+      <div class="item"><h3 data-i="249"><span class="k">15</span>Accessible toilet in the hall, for everyone</h3><p data-i="250">About 2.8 × 2.1 m with a 1.5 m turning circle, grab bars and an outward-opening door. Men and wheelchair users of any gender use it.</p><p class="base" data-i="251"><b>Based on:</b> accessibility regulations: it must be inside the restaurant. A toilet outside the premises doesn't count.</p></div>
+      <div class="item"><h3 data-i="252"><span class="k">16</span>Open handwashing basin in the hall</h3><p data-i="253">Many people wash before and after eating. An open basin by the back wall means fewer trips into the toilet and a cleaner toilet.</p><p class="base" data-i="254"><b>Based on:</b> local habit. Most Arab restaurants have one; leaving it out would be noticed.</p></div>
+    </div>
+  </div>
+
+  <div class="zone">
+    <div class="zone-head"><h3 style="font-size:20px" data-i="255">Kitchen</h3><span class="ar">المطبخ</span></div>
+    <div class="items">
+      <div class="item"><h3 data-i="256">At the end unit</h3><p data-i="257">It has its own outside wall for the chimney (<span class="k" style="display:inline-block">19</span>) and a service door (<span class="k" style="display:inline-block">24</span>), so deliveries and garbage never cross the dining room. Cooking smells are also as far from the quiet seating as they can be.</p><p class="base" data-i="258"><b>Based on:</b> health inspectors want clean and dirty routes kept apart; chimney rules; keeping smells away from the lounge.</p></div>
+      <div class="item"><h3 data-i="259">All-electric, no gas</h3><p data-i="260">No gas installation license or gas inspections, a cooler kitchen, cleaner air. The cost is a bigger electric connection (risk 4).</p><p class="base" data-i="261"><b>Based on:</b> induction and electric combi ovens are now standard in new fast-casual kitchens; fewer permits to chase.</p></div>
+      <div class="item"><h3 data-i="262">No fryer at launch</h3><p data-i="263">Start with grill, griddle and combi oven. If customers keep asking for a fried item, test it then. Ask the ventilation engineer now to leave hood room and grease capacity for one, so adding it later is not a rebuild.</p></div>
+      <div class="item"><h3 data-i="264">A kitchen under a sitting area: three protections</h3><p data-i="265">1. The exhaust fan goes at the top of the chimney, so the duct inside the building is under suction and a leak cannot push smoke indoors. 2. An odour-control unit (electrostatic filter + carbon) before the fan. 3. A fire-rated ceiling between the restaurant and the sitting area above, and the duct runs outside the wall, not through the building.</p><p class="base" data-i="266"><b>Based on:</b> the anti-nuisance law (odour) is the most common licensing fight for restaurants near homes; fire services require separation between commercial and residential floors.</p></div>
+      <div class="item"><h3 data-i="267"><span class="k">28</span>Closed bin store at the free end</h3><p data-i="268">With no back door, garbage leaves through the kitchen's service door straight into a closed, ventilated bin store beside the end wall. It never crosses the dining room, and the truck collects from the parking.</p><p class="base" data-i="269"><b>Based on:</b> health inspectors want clean and dirty routes kept apart; an open bin by a front door kills appetite.</p></div>
+      <div class="item"><h3 data-i="270"><span class="k">23</span>8.1 m² store with a freezer</h3><p data-i="271">Dry goods, packaging and a chest freezer. It meets the 8 m² legal minimum and has its own door into the kitchen.</p><p class="base" data-i="272"><b>Based on:</b> sanitation regulations for restaurants.</p></div>
+      <div class="item"><h3 data-i="273">Finishes</h3><p data-i="274">Anti-slip floor tile (R11–R12) sloping to floor drains, rounded corners where wall meets floor, washable tile to full height, and a grease separator with a pump-out contract.</p><p class="base" data-i="275"><b>Based on:</b> tile to at least 1.8 m and a floor that falls to a drain are required; a grease separator is a standard licensing condition.</p></div>
+    </div>
+    <div class="tbl"><table class="eqt">
+      <thead><tr><th data-i="276">Machine</th><th data-i="277">What it does for Mawzoon</th><th data-i="278">Why this one</th></tr></thead>
+      <tbody>
+        <tr><td data-i="279"><span class="k" style="display:inline-block;font:600 11px/18px var(--f-mono);background:var(--ember-fill);color:#fff;border-radius:50%;width:18px;text-align:center">17</span> Combi oven, 6 trays, electric</td><td data-i="280">Roasts chicken and salmon, steams rice and vegetables, bakes sweet potato, all in batches. This is your oven.</td><td data-i="281">Steam plus heat keeps chicken breast juicy with no oil. Saved programs cook the same way every time, so the macros shown in the app stay true.</td></tr>
+        <tr><td data-i="282"><span class="k" style="display:inline-block;font:600 11px/18px var(--f-mono);background:var(--ember-fill);color:#fff;border-radius:50%;width:18px;text-align:center">18</span> Flat-top griddle + induction</td><td data-i="283">Sears proteins to order, eggs, halloumi; sauces and quick sautés.</td><td data-i="284">Much less smoke than a charcoal grill, and no open flame.</td></tr>
+        <tr><td data-i="285">Commercial rice cooker / steam kettle</td><td data-i="286">Rice, bulgur, freekeh: the carb base.</td><td data-i="287">Hands-free, holds temperature, and fits local carbs.</td></tr>
+        <tr><td data-i="288"><span class="k" style="display:inline-block;font:600 11px/18px var(--f-mono);background:var(--ember-fill);color:#fff;border-radius:50%;width:18px;text-align:center">5</span> Assembly line: hot wells + chilled rail + glass sneeze guard</td><td data-i="289">The customer-facing line: hot proteins, hot carbs, cold fibre.</td><td data-i="290">Hot and cold food each stay at a safe temperature in front of the customer.</td></tr>
+        <tr><td data-i="291">Digital scales at each station</td><td data-i="292">Every portion is weighed.</td><td data-i="293">The brand name is a promise, and the scale keeps it where customers can see.</td></tr>
+        <tr><td data-i="294"><span class="k" style="display:inline-block;font:600 11px/18px var(--f-mono);background:var(--ember-fill);color:#fff;border-radius:50%;width:18px;text-align:center">20</span> Undercounter blast chiller</td><td data-i="295">Cools cooked food quickly for next-day meal plans and bundles.</td><td data-i="296">Safe cook-chill for the app's meal-plan feature; without one, prepped food sits too long at unsafe temperatures.</td></tr>
+        <tr><td data-i="297">Vacuum sealer + label printer</td><td data-i="298">Meal-plan boxes with the macros printed on the label.</td><td data-i="299">Professional finish, longer shelf life.</td></tr>
+        <tr><td data-i="300"><span class="k" style="display:inline-block;font:600 11px/18px var(--f-mono);background:var(--ember-fill);color:#fff;border-radius:50%;width:18px;text-align:center">21</span> 2 upright fridges + chest freezer</td><td data-i="301">Daily stock near the line; the freezer goes in the store.</td><td data-i="302">A walk-in fridge won't fit 45 m² and isn't needed at this volume.</td></tr>
+        <tr><td data-i="303"><span class="k" style="display:inline-block;font:600 11px/18px var(--f-mono);background:var(--ember-fill);color:#fff;border-radius:50%;width:18px;text-align:center">22</span> Hood-type dishwasher + 2-bowl pot sink</td><td data-i="304">60–90 second cycles for ceramic dine-in plates.</td><td data-i="305">Ceramic for dine-in feels premium and cuts packaging cost.</td></tr>
+        <tr><td data-i="306"><span class="k" style="display:inline-block;font:600 11px/18px var(--f-mono);background:var(--ember-fill);color:#fff;border-radius:50%;width:18px;text-align:center">19</span> 4.6 m hood with filters + fire suppression</td><td data-i="307">Covers the combi, griddle, induction and rice cooker.</td><td data-i="308">Required for licensing. Fire services normally require automatic fire suppression in the hood.</td></tr>
+        <tr><td class="no" data-i="309">Not buying at launch</td><td data-i="310">Deep fryer, charcoal grill, pizza oven, walk-in fridge.</td><td data-i="311">Off-brand, smoky, or too big for this space.</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+
+  <div class="zone" data-only="BC">
+    <div class="zone-head"><h3 style="font-size:20px" data-i="312">Air conditioning and ventilation</h3><span class="ar">التكييف والتهوية</span></div>
+    <div class="items">
+      <div class="item"><h3 data-i="313">One dining zone, one kitchen zone</h3><p data-i="314">Hall and quiet side share the air. Fewer parts than A, but one temperature for both.</p></div>
+      <div class="item"><h3 data-i="315"><span class="k">29</span>Play room has its own air</h3><p data-i="316">A closed glass room gets stuffy. Give it a supply and an extract vent.</p></div>
+      <div class="item"><h3 data-i="317">Kitchen still pulls air toward the hood</h3><p data-i="318">Cooking smells move away from the tables. Toilets extract to outside.</p></div>
+      <div class="item"><h3 data-i="319">Fresh make-up air</h3><p data-i="320">The hood needs replacement air. Outdoor units go away from the roof seating.</p></div>
+    </div>
+  </div>
+
+  <div class="zone" data-only="A">
+    <div class="zone-head"><h3 style="font-size:20px" data-i="321">Air conditioning and ventilation</h3><span class="ar">التكييف والتهوية</span></div>
+    <div class="items">
+      <div class="item"><h3 data-i="322">Three zones, three thermostats</h3><p data-i="323">Hall, family lounge and kitchen each get their own ducted unit hidden above a lowered ceiling, with slot vents. The lounge controls its own temperature.</p><p class="base" data-i="324"><b>Rough sizes for the engineer to confirm:</b> hall ≈ 36,000 BTU, lounge ≈ 36,000 BTU, kitchen spot-cooling ≈ 24,000 BTU.</p></div>
+      <div class="item"><h3 data-i="325">Air flows lounge → hall → kitchen</h3><p data-i="326">Slightly more air is pushed into the lounge and slightly more is pulled out of the kitchen (positive → neutral → negative pressure). Smells and heat always move toward the kitchen, never toward families.</p><p class="base" data-i="327"><b>Based on:</b> standard restaurant air balance. Switch on "Air and pressure" in the plan to see it.</p></div>
+      <div class="item"><h3 data-i="328">Fresh "make-up" air for the hood</h3><p data-i="329">The hood pulls out thousands of m³ of air per hour. Without fresh tempered air coming back in, doors slam, the hood stops working well, and the hall gets drafts.</p><p class="base" data-i="330"><b>Based on:</b> make-up air of about 80–90% of the hood's exhaust is the usual design target.</p></div>
+      <div class="item"><h3 data-i="331">Outdoor units away from the roof seating</h3><p data-i="332">Never on the terrace or the facade. If they go on the roof, use a screened corner far from where the family sits, on anti-vibration mounts. The engineer checks noise at the seats.</p></div>
+    </div>
+  </div>
+
+  <div class="zone">
+    <div class="zone-head"><h3 style="font-size:20px" data-i="333">Light, sound and colour</h3><span class="ar">الإضاءة والصوت والألوان</span></div>
+    <div class="items">
+      <div class="item"><h3 data-i="334">Warm light that shows true colours</h3><p data-i="335">Dining: 3000 K, colour rendering CRI 90 or higher, so greens look fresh and salmon looks pink. Kitchen: 4000 K at 500 lux or more. Lounge: warm and dimmable. Facade lit at night.</p><p class="base" data-i="336"><b>Based on:</b> food lighting practice: cheap LEDs (around CRI 80) make vegetables look grey.</p></div>
+      <div class="item"><h3 data-i="337">Acoustic ceiling panels</h3><p data-i="338">Tile, glass and big family groups make a loud room. Sound-absorbing panels, especially in the lounge, keep conversation easy.</p><p class="base" data-i="339"><b>Based on:</b> noise is one of the top restaurant complaints, and it quietly shortens visits.</p></div>
+      <div class="item"><h3 data-i="340">60-30-10 with the app's own colours</h3><p data-i="341">60% linen and stone walls, 30% wood and olive, 10% ember. Ember appears only on the sign, the ordering point and the stools, so the eye goes to where you order.</p><p class="base" data-i="342"><b>Based on:</b> Von Restorff effect: the one thing in a different colour gets noticed. These are the Mawzoon app colours, so the place and the app feel like one brand.</p></div>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="alt-h">
+  <div class="eyebrow" data-i="343">What I'm recommending against</div>
+  <h2 id="alt-h" data-i="344">Three other ways to use the units</h2>
+  <div class="alts" id="alts"></div>
+</section>
+
+<section id="money" aria-labelledby="m-h">
+  <div class="eyebrow" data-i="345">Is the third unit worth its rent?</div>
+  <h2 id="m-h" data-i="346">Money check</h2>
+  <div class="calc">
+    <div class="fields">
+      <label for="mRent" data-i="347">Rent you'd get for one unit (₪ / month)<input id="mRent" type="number" inputmode="numeric" value="3500" min="0" step="100"></label>
+      <label for="mTicket" data-i="348">Average plate price, with VAT (₪)<input id="mTicket" type="number" inputmode="numeric" value="58" min="1" step="1"></label>
+      <label for="mCost" data-i="349">Food + packaging cost (% of net price)<input id="mCost" type="number" inputmode="numeric" value="35" min="0" max="95" step="1"></label>
+      <label for="mDays" data-i="350">Open days per month<input id="mDays" type="number" inputmode="numeric" value="26" min="1" max="31" step="1"></label>
+      <p class="small" style="grid-column:1/-1" data-i="351">The starting values are examples, not your numbers. VAT is 18%: it is removed before the margin is calculated.</p>
+    </div>
+    <div class="out" aria-live="polite">
+      <div class="small" data-i="352">The family lounge covers the lost rent once it brings in</div>
+      <div class="big" data-i="353"><span id="mDay">–</span> plates / day</div>
+      <div class="small" data-i="354"><span id="mMonth">–</span> extra plates a month, at <span id="mEach">–</span> left over from each plate after food cost. Staff cost barely changes: the same team serves both rooms.</div>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="next-h">
+  <div class="eyebrow" data-i="355">Your next moves</div>
+  <h2 id="next-h" data-i="356">Do these in this order</h2>
+  <ol class="steps">
+    <li data-i="357">Ask Kafr Qasim municipality's engineering department for an information file (<span class="ar">תיק מידע</span>) on the plot, and confirm a restaurant is an allowed use.</li>
+    <li data-i="358">Ask the business-licensing department for the restaurant requirements sheet.</li>
+    <li data-i="359">Hire a licensed architect to submit the change-of-use permit. Give them this page as the brief.</li>
+    <li data-i="360">Have a structural engineer check both party walls before any opening is cut.</li>
+    <li data-i="361">Ask the Israel Electric Corporation what supply the units have today and what a 3-phase upgrade involves.</li>
+    <li data-i="362">Have a kitchen consultant or equipment supplier draw the final kitchen for the Ministry of Health plan approval.</li>
+    <li data-i="363">Have an HVAC engineer size the AC, make-up air, hood and chimney route.</li>
+    <li data-i="364">Have a fire-safety consultant prepare the fire services approval.</li>
+    <li data-i="365">Only then sign contractors and order equipment.</li>
+  </ol>
+  <div class="ask" data-i="366"><b>Confirmed by you:</b> front-only access, a family sitting area is above (homes further back), parking is shared, and the left end wall is free. <b>Still assumed:</b> the step is a full 1.00 m, ceilings are about 3 m, and parking is a single row in front. Measure these before the architect draws.</div>
+</section>
+
+<section aria-labelledby="rv-h">
+  <details><summary><b id="rv-h" data-i="367">Review round 1: what was taken and what was not</b></summary>
+  <p data-i="368"><b>Taken:</b> roof is a sitting area and parking is shared; option C with mixed privacy; neutral name <span class="ar">جلسات هادئة</span>; 2 order screens; food to numbered tables; no fryer at launch instead of never; no advertised play-room capacity; sightlines to the play room; measured seat clearances.</p>
+  <p data-i="369"><b>Not taken:</b> signature meals (the app already has 6); app pickup point, open line, counter, 45 m² kitchen, back-to-back toilets, structure and fire checks (already here); replacing B (kept next to C); screens as low as 1.2 m (heads show); ₪5,000 to ₪8,000 play budget (no quote behind it); local review benchmarks (one linked restaurant is in Florida).</p>
+  <p data-i="370"><b>Parked, not layout:</b> a "help me choose" screen, a peak-hour meal guide, more vegetable choices, rotating proteins, a local tasting test.</p>
+  </details>
+</section>
+
+<section aria-labelledby="src-h">
+  <div class="eyebrow" data-i="371">Sources</div>
+  <h2 id="src-h" style="font-size:20px" data-i="372">What this is based on</h2>
+  <ul class="src">
+    <li data-i="373">Sanitation regulations for eating places, 1983 (areas, toilets, sinks): <a href="https://he.wikisource.org/wiki/%D7%AA%D7%A7%D7%A0%D7%95%D7%AA_%D7%A8%D7%99%D7%A9%D7%95%D7%99_%D7%A2%D7%A1%D7%A7%D7%99%D7%9D_(%D7%AA%D7%A0%D7%90%D7%99_%D7%AA%D7%91%D7%A8%D7%95%D7%90%D7%94_%D7%A0%D7%90%D7%95%D7%AA%D7%99%D7%9D_%D7%9C%D7%91%D7%AA%D7%99_%D7%90%D7%95%D7%9B%D7%9C)">Wikisource</a>, <a href="https://www.nevo.co.il/law_html/law00/4867.htm">Nevo</a>, <a href="https://rve.co.il/%D7%A9%D7%98%D7%97%D7%99%D7%9D-%D7%9C%D7%91%D7%AA%D7%99-%D7%90%D7%95%D7%9B%D7%9C/">RVE summary</a></li>
+    <li data-i="374">Accessibility for restaurants: <a href="https://aisrael.org/wp-content/uploads/2026/03/rest.pdf">Access Israel guide</a>, <a href="https://www.nevo.co.il/law_html/law01/500_865.htm">service accessibility regulations 2013</a></li>
+    <li data-i="375">Chimney height and grease separator: <a href="https://arubot.co.il/%D7%AA%D7%93%D7%99%D7%A8%D7%95%D7%AA-%D7%98%D7%99%D7%A4%D7%95%D7%9C%D7%99%D7%9D-%D7%A2%D7%A4-%D7%AA%D7%A7%D7%9F/">chimney rules summary</a>, <a href="https://mitzpe-ramon.muni.il/%D7%9E%D7%A4%D7%A8%D7%98-%D7%A8%D7%A9%D7%95%D7%AA%D7%99-%D7%93%D7%A8%D7%99%D7%A9%D7%95%D7%AA-%D7%9C%D7%9E%D7%A0%D7%99%D7%A2%D7%AA-%D7%9E%D7%98%D7%A8%D7%93%D7%99%D7%9D-%D7%9E%D7%91%D7%99%D7%AA-%D7%94/">Mitzpe Ramon licensing requirements</a>, <a href="https://www.t-rishuy.co.il/wp-content/uploads/2017/12/%D7%94%D7%A0%D7%97%D7%99%D7%95%D7%AA-%D7%95%D7%AA%D7%A7%D7%A0%D7%95%D7%AA-%D7%9C%D7%91%D7%AA%D7%99-%D7%90%D7%95%D7%9B%D7%9C-%D7%93%D7%92%D7%A9%D7%99%D7%9D.pdf">restaurant licensing guidelines (PDF)</a></li>
+    <li data-i="376">Fast-casual space ratios: <a href="https://kitchnry.com/restaurant-kitchen-layout-guide/">Kitchnry</a>, <a href="https://www.menubly.com/blog/floor-plan-in-restaurant/">Menubly</a>, <a href="https://plan7architect.com/how-big-should-a-restaurant-be-size-guide-ai2/">Plan7</a>, <a href="https://franchise.eatbreadless.com/blog/fast-casual-square-footage-requirements/">Breadless</a></li>
+    <li data-i="377">Psychology: Buell &amp; Norton, "The Labor Illusion" (Management Science, 2011); Appleton, prospect-refuge theory (1975); Hick's law; Von Restorff effect.</li>
+  </ul>
+  <p class="small" data-i="378">This is a concept design to brief your architect, not a permit drawing. Sizes are planning estimates; local rules and engineers have the final word.</p>
+</section>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+/* ===== Shared plan data (metres). y: 0 = facade, 9 = back wall, negative = terrace/parking.
+   Data is authored with the kitchen at x 10–15; MIR flips every drawn x (15 − x) because the free end wall is on the LEFT. ===== */
+const MIR=true;
+const MXP=x=>MIR?15-x:x;
+const WALLS_A=[ // [x1,y1,x2,y2, Y0, h]
+ [0,9,15,9],[0,0,0,9],[15,0,15,9],
+ [10,0,11.8,0],[13.4,0,14.1,0],[11.8,0,13.4,0,0,0.95],[11.8,0,13.4,0,2.2,0.8],[14.1,0,15,0,2.2,0.8],[0,0,10,0,2.6,0.4],
+ [5,0,5,6.0],[5,7.0,5,9],[5,6.0,5,7.0,2.2,0.8],
+ [10,0,10,0.3],[10,0.3,10,1.7,0,0.8],[10,0.3,10,1.7,2.0,1.0],[10,1.7,10,2.0],[10,2.0,10,5.3,0,0.9],[10,2.0,10,5.3,2.2,0.8],[10,5.3,10,6.1,2.1,0.9],[10,6.1,10,9],
+ [0,6.8,0.9,6.8],[1.7,6.8,2.3,6.8],[0.9,6.8,1.7,6.8,2.1,0.9],[2.3,6.8,2.3,9],
+ [7.2,6.9,7.2,9],[7.2,6.9,7.5,6.9],[8.4,6.9,10,6.9],[7.5,6.9,8.4,6.9,2.1,0.9],
+ [10,6.1,12.8,6.1],[12.8,6.1,12.8,6.4],[12.8,7.2,12.8,9],[12.8,6.4,12.8,7.2,2.1,0.9]
+];
+const GLASS_A=[ // [x1,y1,x2,y2,Y0,h,kind]
+ [0,0,1.5,0,0,2.6],[2.5,0,5,0,0,2.6],[5,0,8.0,0,0,2.6],[9.6,0,10,0,0,2.6],[11.8,0,13.4,0,0.95,1.25],
+ [9.88,2.0,9.88,5.3,0.9,0.55],[1.5,0,2.5,0,0,2.6,'door'],[8.0,0,9.6,0,0,2.6,'door']
+];
+const MASH_A=[[0.1,0.3,1.4,0.3,0.5,1.8],[2.6,0.3,4.9,0.3,0.5,1.8],[4.05,5.3,4.05,7.6,0,2.2]];
+const FLOORS_A=[ // [x,y,w,d, zoneClass, material]
+ [0,0,5,9,'zfam','wood'],[5,0,5,9,'zmain','porc'],[10,0,5,9,'zkit','ktile'],
+ [0,6.8,2.3,2.2,'zwc','wtile'],[7.2,6.9,2.8,2.1,'zwc','wtile'],[10,6.1,2.8,2.9,'zstore','ktile']
+];
+const DOORS_A=[ // swing doors: hinge, closed-dir, open-dir, length
+ {h:[1.7,6.8],c:[-1,0],o:[0,1],l:0.8},{h:[8.4,6.9],c:[-1,0],o:[0,-1],l:0.9},{h:[12.8,7.2],c:[0,-1],o:[1,0],l:0.8},
+ {h:[10,6.1],c:[0,-1],o:[1,0],l:0.8},{h:[15,0],c:[-1,0],o:[0,1],l:0.9}
+];
+// Option B: shell and kitchen are reused from A; only the family side, toilets and play room differ.
+const same=(w)=>[0,9,15].includes(w[1])&&w[1]===w[3]||w[0]===w[2]&&[0,15].includes(w[0])||w[1]===0&&w[3]===0||w[0]>=10&&w[2]>=10;
+const SCREEN_H=1.8;      // top of the family screen, metres
+const SCREEN_SOLID=1.4;  // solid up to here, lattice above
+const PLAY_FRONT=5.6;    // play room front wall; lower = deeper room (below 5.6 it hits the third booth)
+const WALLS_B=WALLS_A.filter(same).concat([
+ [5,0,5,0.3],[5,3.2,5,3.5],
+ [2.9,6.7,3.0,6.7],[3.0,6.7,3.95,6.7,2.1,0.9],[3.95,6.7,8.5,6.7],[8.5,6.7,9.6,6.7,2.1,0.9],[9.6,6.7,10,6.7],[2.9,6.7,2.9,9],
+ [4.6,6.7,4.6,7.05],[4.6,7.05,4.6,7.95,2.1,0.9],[4.6,7.95,4.6,9],[6.4,6.7,6.4,9],
+ [8.2,6.7,8.2,7.05],[8.2,7.05,8.2,7.95,2.1,0.9],[8.2,7.95,8.2,9]
+]);
+const SCREEN_B=[[5,0.3,5,3.2],[5,3.5,5,5.8],[4.0,5.8,4.0,6.7]];
+const C_LOW=1.4;   // option C: most screens (lower = more open, heads start to show)
+// option C screens: [x1,y1,x2,y2,height]. SCREEN_H = the tall ones around the most private seats.
+const SCREEN_C=[[5,0.65,5,2.35,C_LOW],[5,2.9,5,4.1,C_LOW],[5,4.15,5,5.8,SCREEN_H],[3.5,4.15,4.95,4.15,SCREEN_H],
+ [0.05,2.075,1.35,2.075,SCREEN_H],[0.05,3.825,1.35,3.825,SCREEN_H],[4.0,5.8,4.0,6.7,SCREEN_H]];
+const lattice=list=>list.filter(s=>(s[4]||SCREEN_H)>SCREEN_SOLID).map(([x1,y1,x2,y2,H=SCREEN_H])=>[x1,y1,x2,y2,SCREEN_SOLID,H-SCREEN_SOLID]);
+const GLASS_B=GLASS_A.concat([[0,PLAY_FRONT,1.7,PLAY_FRONT,0,2.6],[1.7,PLAY_FRONT,2.6,PLAY_FRONT,0,2.6,'door'],[2.6,PLAY_FRONT,2.9,PLAY_FRONT,0,2.6],[2.9,PLAY_FRONT,2.9,6.7,0,2.6]]);
+const MASH_B=MASH_A.slice(0,2).concat(lattice(SCREEN_B));
+const FLOORS_B=[[0,0,5,9,'zfam','wood'],[5,0,5,9,'zmain','porc'],[10,0,5,9,'zkit','ktile'],[0,PLAY_FRONT,2.9,9-PLAY_FRONT,'zplay','play'],[2.9,6.7,7.1,2.3,'zwc','wtile'],[10,6.1,2.8,2.9,'zstore','ktile']];
+const DOORS_B=DOORS_A.slice(2);
+
+let F;
+const T=(r,h,m,c,o={})=>F.push(Object.assign({k:'box',r,h,m,c},o));
+const common=()=>{
+// Kitchen (C)
+F.push({k:'cubby',r:[9.85,0.3,0.3,1.4]});
+T([10.25,0.1,3.65,0.65],0.9,'steel','eq'); T([10.25,1.0,0.5,0.45],0.9,'steel','eq');
+T([10.05,2.0,0.75,1.1],0.9,'steel','eq hot',{top:'protein'}); T([10.05,3.1,0.75,1.1],0.9,'steel','eq carb',{top:'carb'}); T([10.05,4.2,0.75,1.1],0.9,'steel','eq cold',{top:'fibre'});
+T([11.9,2.4,0.8,2.2],0.9,'steel','eq'); T([11.9,4.6,0.8,0.8],0.88,'darksteel','eq');
+T([14.15,2.2,0.8,0.9],1.55,'darksteel','eq hot'); T([14.15,3.15,0.8,0.8],0.9,'steel','eq hot'); T([14.15,4.0,0.8,0.8],0.9,'black','eq hot');
+T([14.15,4.85,0.8,0.8],0.9,'steel','eq'); T([14.15,5.7,0.8,0.7],0.9,'steel','eq');
+T([14.2,6.7,0.75,0.72],2.0,'steel','eq'); T([14.2,7.47,0.75,0.72],2.0,'steel','eq');
+T([12.9,8.35,0.6,0.6],1.5,'steel','eq'); T([13.5,8.35,0.75,0.6],0.9,'steel','eq'); T([14.35,8.45,0.55,0.5],0.9,'steel','eq');
+T([10.1,6.25,0.4,2.65],1.9,'steel','eq'); T([10.5,8.5,2.2,0.4],1.9,'steel','eq'); T([11.4,6.3,1.2,0.7],0.85,'white','eq');
+// Terrace
+T([2.3,-1.95,5.0,0.45],0.6,'planter','furn'); T([11.1,-1.95,3.9,0.45],0.6,'planter','furn');
+// Closed bin store beside the free end wall (front-only access: garbage never crosses the dining room)
+T([15.35,-1.9,1.5,1.8],1.6,'wood','furn',{Y0:-1});
+};
+const furnishA=()=>{F=[];
+// Family lounge (A)
+[1.25,3.05,4.85].forEach(cy=>{
+  T([0.05,cy-0.375,1.15,0.75],0.75,'wood','furn',{k:'table'});
+  T([0.05,cy-0.875,1.15,0.5],0.45,'olive','furn fam',{k:'bench',back:'S'});
+  T([0.05,cy+0.375,1.15,0.5],0.45,'olive','furn fam',{k:'bench',back:'N'});
+});
+T([2.75,1.0,0.9,2.6],0.75,'wood','furn',{k:'table'});
+[1.5,2.3,3.1].forEach(y=>{F.push({k:'chair',p:[2.45,y],f:'E',m:'olive'});F.push({k:'chair',p:[3.95,y],f:'W',m:'olive'});});
+T([2.6,4.9,0.8,0.8],0.75,'wood','furn',{k:'table'});
+F.push({k:'chair',p:[2.8,4.6],f:'N',m:'olive'},{k:'chair',p:[3.2,4.6],f:'N',m:'olive'},{k:'chair',p:[2.8,6.0],f:'S',m:'olive'},{k:'chair',p:[3.2,6.0],f:'S',m:'olive'});
+F.push({k:'plant',p:[4.55,4.75]},{k:'plant',p:[0.35,6.35]},{k:'plant',p:[4.6,0.75]});
+T([1.65,8.25,0.42,0.65],0.42,'white','furn'); T([0.15,8.5,0.55,0.45],0.15,'white','furn',{Y0:0.8}); T([0.1,7.0,0.8,0.55],0.08,'wood','furn',{Y0:0.86});
+// Main hall (B)
+T([5.2,0.15,2.6,0.4],0.06,'wood','furn',{Y0:1.0,k:'bar'});
+[5.6,6.25,6.9,7.55].forEach(x=>F.push({k:'stool',p:[x,0.85]}));
+T([5.1,1.3,0.5,4.4],0.45,'charcoal','furn',{k:'bench',back:'W'});
+[1.85,3.0,4.15,5.3].forEach(y=>{T([5.6,y-0.3,0.65,0.6],0.75,'wood','furn',{k:'table'});F.push({k:'chair',p:[6.5,y],f:'W',m:'charcoal'});});
+T([8.6,1.9,0.08,3.4],1.0,'steel','furn');
+T([8.0,1.3,0.4,0.3],1.5,'charcoal','furn emb');T([8.0,2.1,0.4,0.3],1.5,'charcoal','furn emb');
+T([6.75,6.2,0.5,0.5],1.0,'wood','furn');
+T([5.6,8.55,0.9,0.45],0.15,'white','furn',{Y0:0.8}); T([6.6,8.6,0.35,0.35],1.2,'steel','furn');
+T([9.25,8.25,0.42,0.65],0.42,'white','furn'); T([7.35,8.45,0.55,0.45],0.15,'white','furn',{Y0:0.8});
+common();return F;};
+const furnishB=()=>{F=[];
+[1.2,2.95,4.7].forEach(cy=>{
+  T([0.05,cy-0.375,1.15,0.75],0.75,'wood','furn',{k:'table'});
+  T([0.05,cy-0.875,1.15,0.5],0.45,'olive','furn fam',{k:'bench',back:'S'});
+  T([0.05,cy+0.375,1.15,0.5],0.45,'olive','furn fam',{k:'bench',back:'N'});
+});
+// banquette along the screen: five 2-tops that push together (10 seats)
+T([4.45,0.65,0.5,4.3],0.45,'olive','furn fam',{k:'bench',back:'E'});
+[1.0,1.9,2.8,3.7,4.6].forEach(y=>{T([3.8,y-0.3,0.65,0.6],0.75,'wood','furn',{k:'table'});F.push({k:'chair',p:[3.55,y],f:'E',m:'olive'});});
+// play room: mat, low shelf, shoe bench, small table, foam blocks
+T([0.4,6.4,2.0,1.8],0.04,'ember','furn play');
+T([0.15,8.55,2.2,0.35],0.6,'wood','furn');
+T([0.15,5.75,0.9,0.35],0.35,'wood','furn');
+T([1.7,7.5,0.6,0.6],0.45,'white','furn',{k:'table'});
+T([0.5,6.7,0.4,0.4],0.35,'olive','furn play');T([0.75,7.3,0.35,0.35],0.25,'carb','furn play');T([0.35,7.9,0.5,0.45],0.3,'protein','furn play');
+// toilets (mirrored pair) + lobby basins and changing shelves
+T([4.8,8.25,0.42,0.65],0.42,'white','furn');T([7.58,8.25,0.42,0.65],0.42,'white','furn');
+T([3.1,8.45,0.55,0.45],0.15,'white','furn',{Y0:0.8});T([9.3,8.45,0.55,0.45],0.15,'white','furn',{Y0:0.8});
+T([3.0,7.2,0.5,0.8],0.08,'wood','furn',{Y0:0.86});T([9.4,7.2,0.5,0.8],0.08,'wood','furn',{Y0:0.86});
+// Main hall (B)
+T([5.2,0.15,2.6,0.4],0.06,'wood','furn',{Y0:1.0,k:'bar'});
+[5.6,6.25,6.9,7.55].forEach(x=>F.push({k:'stool',p:[x,0.85]}));
+T([5.1,1.3,0.5,4.4],0.45,'charcoal','furn',{k:'bench',back:'W'});
+[1.85,3.0,4.15,5.3].forEach(y=>{T([5.6,y-0.3,0.65,0.6],0.75,'wood','furn',{k:'table'});F.push({k:'chair',p:[6.5,y],f:'W',m:'charcoal'});});
+T([8.6,1.9,0.08,3.4],1.0,'steel','furn');
+T([8.0,1.3,0.4,0.3],1.5,'charcoal','furn emb');T([8.0,2.1,0.4,0.3],1.5,'charcoal','furn emb');
+
+T([5.5,6.2,0.9,0.4],0.15,'white','furn',{Y0:0.8});T([6.6,6.22,0.35,0.35],1.2,'steel','furn');
+common();return F;};
+
+const MARKS=[
+ [1,8.8,0.45,'Main door + air curtain'],[2,8.2,1.85,'2 self-order screens'],[3,9.7,1.0,'App pickup shelves (heated, pass-through)'],
+ [4,12.6,-0.55,'Walk-up pickup window'],[5,10.45,3.6,'Assembly line: protein → carb → fibre'],[6,9.35,5.1,'Pay point, end of line'],
+ [7,6.55,0.45,'Window bar, 4 stools'],[8,5.92,3.55,'Banquette 2-tops (join to 4/6)'],[9,2.0,0.4,'Family door'],
+ [10,3.8,0.3,'Mashrabiya screens behind glass'],[11,0.62,2.15,'High-back booths'],[12,3.2,2.3,'Family table for 6'],
+ [13,4.05,6.45,'L-turn privacy screen'],[14,1.15,7.75,'Family toilet + baby change'],[15,8.6,7.95,'Accessible toilet (everyone)'],
+ [16,6.05,8.25,'Handwash basin + water'],[17,14.55,2.65,'Combi oven (your oven)'],[18,14.55,4.0,'Griddle + induction'],
+ [19,15.5,4.3,'Hood → chimney up the end wall'],[20,12.3,3.5,'Prep table + blast chiller'],[21,14.55,7.45,'Fridges'],
+ [22,13.6,8.65,'Dishwasher, pot sink, grease separator'],[23,11.45,7.6,'Store 8.1 m² + freezer'],[24,14.55,0.42,'Service door (goods, garbage)'],
+ [25,1.35,-2.85,'Platform lift'],[26,9.2,-2.9,'Stairs, 6 × 16.7 cm'],[27,12.5,-4.85,'Pickup bays, to agree with neighbours'],
+ [28,16.1,-1.0,'Closed bin store']
+];
+const PATHS={
+ main:[[9.2,-5.6,-1],[9.2,-3.8,-1],[9.2,-2.0,0],[8.8,0,0],[9.3,1.9,0],[9.3,5.0,0],[7.6,5.7,0],[6.75,4.15,0]],
+ fam:[[1.35,-5.6,-1],[1.35,-3.0,-1],[1.35,-2.9,0],[1.6,-1.0,0],[2.0,0,0],[1.75,1.6,0],[1.75,3.0,0],[2.2,3.0,0]],
+ pick:[[12.5,-5.6,-1],[10.6,-4.2,-1],[10.4,-3.8,-1],[10.4,-2.0,0],[12.6,-0.45,0]],
+ staff:[[14.55,-1.4,0],[14.55,0.1,0],[13.35,1.6,0],[13.35,6.8,0],[12.95,6.8,0]]
+};
+const PARK={bays:10,x0:-5,bw:2.5,y1:-4.2,y2:-9.2,acc:2,pick:[6,7]};
+
+const MARKS_B=MARKS.filter(m=>m[0]<9||m[0]>16).concat([
+ [9,2.0,0.4,'Quiet-side door'],[10,3.8,0.3,'Mashrabiya screens behind glass'],[11,0.62,2.1,'High-back booths'],[12,4.1,2.35,'Banquette 2-tops, push together'],
+ [13,5.0,4.6,'1.8 m screen with a turn at the opening'],[14,5.5,7.75,'Women: accessible toilet + lobby'],[15,7.3,7.75,'Men: accessible toilet + lobby'],
+ [16,5.95,5.95,'Open handwash basin + water'],[29,1.35,7.0,'Play room 2.9 × 3.4 m']
+]).sort((a,b)=>a[0]-b[0]);
+const PATHS_B=Object.assign({},PATHS,{main:[[9.2,-5.6,-1],[9.2,-3.8,-1],[9.2,-2.0,0],[8.8,0,0],[9.3,1.9,0],[9.3,5.0,0],[7.6,5.6,0],[6.75,4.15,0]],
+ fam:[[1.35,-5.6,-1],[1.35,-3.0,-1],[1.35,-2.9,0],[1.6,-1.0,0],[2.0,0,0],[1.9,1.6,0],[2.4,2.8,0],[3.1,2.8,0]]});
+const LB_COMMON=[[7.3,3.4,2.4,'القاعة الرئيسية','Main hall'],[12.8,4.0,2.9,'المطبخ','Kitchen'],
+ [10.4,3.6,1.6,'خط التجميع','Assembly line'],[9.9,1.0,2.4,'رفوف استلام التطبيق','App pickup shelves'],[12.6,-0.2,2.5,'شبّاك الاستلام','Pickup window'],
+ [11.4,7.5,2.3,'مخزن 8 م²','Store'],[15.4,4.3,10.9,'مدخنة · 2 م فوق أعلى سطح','Chimney'],[1.35,-2.85,0.5,'مصعد','Platform lift'],
+ [12.5,-6.7,0.3,'مواقف استلام سريع','Quick pickup bays']];
+const DESIGNS={
+ A:{WALLS:WALLS_A,GLASS:GLASS_A,MASH:MASH_A,FLOORS:FLOORS_A,DOORS:DOORS_A,SCREEN:[],F:furnishA(),MARKS,PATHS,
+  turn:[[8.6,7.95]],zl:[[1.75,6.3,'ركن العائلة','FAMILY LOUNGE · 22'],[7.65,3.2,'القاعة','MAIN HALL · 12']],
+  arrows:[[4.2,6.5,5.8,6.5]],pills:[[3.3,8.3,'+ pos'],[6.2,7.6,'0']],
+  LB:LB_COMMON.concat([[2.5,3.6,2.5,'ركن العائلة','Family lounge'],[1.15,7.9,2.5,'حمّام العائلات','Family WC'],[8.6,7.95,2.5,'حمّام مُهيّأ','Accessible WC'],[2.0,-0.1,2.0,'مدخل العائلات','Family door']])},
+ B:{WALLS:WALLS_B,GLASS:GLASS_B,MASH:MASH_B,FLOORS:FLOORS_B,DOORS:DOORS_B,SCREEN:SCREEN_B,F:furnishB(),MARKS:MARKS_B,PATHS:PATHS_B,
+  turn:[[5.5,7.75],[7.3,7.75]],zl:[[1.9,0.95,'جلسات هادئة','QUIET · 22'],[7.65,3.2,'القاعة','MAIN HALL · 12'],[1.45,8.2,'ركن اللعب','PLAY · 10 m²']],
+  arrows:[[1.4,8.4,-0.6,8.4]],pills:[[3.4,2.9,'shared'],[6.2,5.0,'shared']],
+  LB:LB_COMMON.concat([[2.6,3.0,2.4,'جلسات هادئة','Quiet seating'],[2.0,-0.1,2.0,'مدخل الجلسات الهادئة','Quiet-side door'],[1.4,7.4,2.8,'ركن اللعب','Play room'],[5.5,7.9,2.5,'حمّام النساء','Women'],[7.3,7.9,2.5,'حمّام الرجال','Men'],[5.0,2.0,2.0,'فاصل 1.8 م','1.8 m screen']])}
+};
+
+DESIGNS.C=Object.assign({},DESIGNS.B,{SCREEN:SCREEN_C,MASH:MASH_A.slice(0,2).concat(lattice(SCREEN_C)),
+ MARKS:DESIGNS.B.MARKS.map(m=>m[0]===13?[13,5.0,3.0,'Separate screens, 1.4 m and 1.8 m']:m).concat([[30,0.62,3.45,'Most private seats (booth + screened 2-top)']]),
+ LB:DESIGNS.B.LB.map(l=>l[4]==='1.8 m screen'?[5.0,2.0,1.6,'فواصل متفرقة','Separate screens']:l)});
+let show3D=()=>{};
+let runMoney=()=>{};
+let DESIGN={'#a':'A','#b':'B'}[location.hash]||'C';
+const DEFAULT_LANG='ar';  // what a first-time visitor sees: 'ar' or 'en'
+const AR={"0": "موجز للمهندس المعماري · الشارع الرئيسي، كفر قاسم · 3 محلات، كل محل ⁦5.00 × 9.00⁩ م", "1": "موزون، كفر قاسم", "2": "مطعم صحي واحد للخدمة السريعة على المحلات الثلاثة: مطبخ تراه أمامك، وخط طلب مطابق للتطبيق، وجلسات هادئة لها بابها الخاص، واستلام سريع لطلبات التطبيق.", "3": "<b>135 م²<\/b> في الداخل", "4": "<b>30 م²<\/b> تراس مظلّل", "5": "<b>34<\/b> مقعدًا", "6": "حمّامان (<b>واحد<\/b> منهما مهيّأ لذوي الإعاقة)", "7": "حمّامان (<b>كلاهما<\/b> مهيّأ لذوي الإعاقة)", "8": "<b>10 م²<\/b> غرفة لعب", "9": "<b>45 م²<\/b> مطبخ ومخزن (33%)", "10": "المواقف <b>مشتركة<\/b> مع باقي المحلات", "11": "A · غرفة عائلات منفصلة", "12": "B · فاصل واحد 1.8 م + غرفة لعب", "13": "C · خصوصية متدرّجة + غرفة لعب", "14": "المجسّم ثلاثي الأبعاد والمخطط والتفاصيل تتغيّر مع هذا الزر.", "15": "الخيارات الثلاثة", "16": "الخياران B وC ممكنان إذا وافق المهندس على فتح الحائط", "17": "يُزيل الخياران B وC نحو 6.7 م من الحائط بين محلين، وفوقه جلسة العائلة على السطح. إذا كان هذا الحائط يحمل السقف فسنحتاج إلى أعمدة وجسر حديدي، وقد يرفض المهندس. يجب سؤاله قبل أي شيء آخر.", "18": "A · غرفة منفصلة", "19": "B · فاصل واحد 1.8 م", "20": "C · خصوصية متدرّجة", "21": "الرؤية", "22": "خصوصية تامة", "23": "لا يُرى الجالس، ولا أغلب الواقفين", "24": "الزبون يختار: مكشوف أو نصف مستور أو مستور", "25": "السمع", "26": "أهدأ بكثير", "27": "الأصوات تمرّ من فوق الفاصل", "28": "الأكثر ضجيجًا بين الثلاثة. السقف العازل للصوت هنا هو الأهم", "29": "الإحساس بالمكان", "30": "غرفتان", "31": "قاعة واحدة بقسمين", "32": "قاعة واحدة مفتوحة", "33": "التكييف", "34": "3 مناطق تكييف", "35": "منطقة واحدة للطعام + تهوية لغرفة اللعب", "36": "مثل B", "37": "الحمّامات", "38": "حمّام في كل غرفة", "39": "ظهرًا لظهر", "40": "مثل B", "41": "غرفة اللعب", "42": "لا يوجد", "43": "⁦2.9 × 3.4⁩ م", "44": "مثل B", "45": "المقاعد", "46": "أعمال البناء", "47": "فتحتان", "48": "إزالة معظم حائط واحد", "49": "إزالة معظم حائط واحد", "50": "مكان الحمّامات", "51": "لو وضعناها في الزاوية البعيدة لمرّ كل رجل عبر قسم الجلسات الهادئة. في B وC الحمّامان على الخط الفاصل بين القسمين: يدخل الرجال من القاعة وتدخل النساء من القسم الهادئ.", "52": "غرفة اللعب: هادئة بحيث لا يطيل أحد البقاء", "53": "حتى عمر 4 سنوات", "54": "الأطفال الصغار يتعبون أسرع ويُحدثون ضجيجًا أقل من خليط الأعمار. مهندس الأمان يحدّد العدد المسموح، ولا نعلن عن عدد قبل ذلك.", "55": "لافتة الباب: «للأطفال حتى عمر 4 سنوات · بمسؤولية الأهل»", "56": "ألعاب هادئة فقط", "57": "لا زحليقة ولا بركة كرات ولا مجسّم تسلّق ولا شاشة. مكعّبات وكتب وفرشة ناعمة. تشغل الطفل الصغير بينما يأكل أهله، ولا تُغري الأكبر سنًا بالبقاء.", "58": "الضجيج يبقى في الداخل", "59": "جدران زجاجية حتى السقف (وليس 1.8 م)، وباب يُغلق وحده مع واقي أصابع، وزجاج آمن، وأرضية ناعمة. يختار الأهل مقعدًا مقابل الزجاج، ويرسم المعماري خطوط الرؤية.", "60": "غرفة ⁦3 × 4.5⁩ م تُنقص المقاعد", "61": "غرفة 10 م² تُبقي المقاعد الـ34 كلها. الغرفة الأطول تُلغي جلسة كنب واحدة، أي 4 مقاعد.", "62": "على ماذا يستند كل ادّعاء", "63": "الادّعاء", "64": "المستند", "65": "درجة التأكّد", "66": "من 31 إلى 60 ضيفًا يلزم حمّامان ومغسلتان", "67": "أنظمة الصحة لعام 1983، البند 54", "68": "قرأنا نص القانون", "69": "ممرّ مهوّى قبل الحمّام (في B ممرّ لكل جهة)", "70": "الأنظمة نفسها، البند 54 (ج)", "71": "قرأنا نص القانون. نسأل موظف الترخيص كيف يُطبَّق", "72": "الحمّام المهيّأ: واحد مشترك للجنسين، أو واحد للنساء وواحد للرجال. لذلك جعلنا الاثنين مهيّأين في B", "73": "أنظمة إتاحة الوصول (نسخة)", "74": "من مقتطف بحث. يجب التأكيد مع مستشار إتاحة", "75": "ارتفاع 1.8 م يستر الجالسين وأغلب الواقفين", "76": "ارتفاع العين المعتاد: نحو 1.2 م جلوسًا، ومن 1.5 إلى 1.7 م وقوفًا", "77": "تقدير منّا", "78": "الفاصل يحجب النظر أفضل بكثير مما يحجب الصوت", "79": "ارتفاع السقف والمواد الماصّة تؤثر على وضوح سماع الزبائن لبعضهم (<a href=\"https://www.jstage.jst.go.jp/article/ast/41/1/41_E19211/_article\">Culling 2020<\/a>)", "80": "لم نجد دراسة تقارن فاصلًا بارتفاع 1.8 م بحائط", "81": "الأطفال يواصلون اللعب بعد الوجبة", "82": "<a href=\"https://www.emerald.com/yc/article-abstract/19/1/105/386889/Young-consumers-in-fast-food-restaurants\">دراسة Kellershohn على 300 عائلة<\/a>: استخدم 65% من الأطفال غرفة اللعب، و81% منهم بعد الأكل", "83": "مطاعم وجبات سريعة، من مقتطف بحث. طول البقاء مرجّح لكنه لم يُقَس", "84": "جلسات الكنب لا تجعل الناس يمكثون أطول", "85": "<a href=\"https://ecommons.cornell.edu/bitstream/handle/1813/71790/Robson10_The_impact_of_restaurant_table_characteristics_on_meal_duration_and_spending.pdf\">دراسة Kimes وRobson 2004<\/a> على أكثر من 1,400 وجبة: 46.8 دقيقة على الطاولات المسنودة و46.5 على المكشوفة", "86": "مطعم أمريكي واحد، من مقتطف بحث", "87": "أمان ألعاب الأطفال", "88": "المواصفة الإسرائيلية 1498", "89": "لم نتأكد أنها تنطبق على غرفة داخل مطعم. نسأل مهندس الأمان وشركة التأمين", "90": "اقرأ هذا أولًا", "91": "ستة أمور قد توقف المشروع", "92": "1 · رخصة محل تجاري ليست رخصة مطعم", "93": "المحلات مرخّصة كمحلات تجارية. المطعم استعمال مختلف: نحتاج إلى ترخيص بناء لتغيير الاستعمال ورخصة مصلحة. يجب التأكد أن مخطط القسيمة (<span dir=\"rtl\">תב\"ע<\/span>) يسمح بالطعام قبل صرف أي شيكل.", "94": "2 · العائلة تجلس فوق المطعم", "95": "السطح جلسة خارجية للعائلة. يجب أن يخرج دخان المطبخ بعيدًا عنها، لذلك يُقاس ارتفاع المدخنة من مكان الجلوس. المروحة ووحدات التكييف بعيدة عن الجلسة. المروحة في أعلى المدخنة، مع فلتر روائح (كهربائي + كربون). البيوت في الخلف تحتاج العناية نفسها.", "96": "3 · الحائط بين المحلين قد يكون حاملًا للبناء", "97": "يُزيل B وC نحو 6.7 م منه، ويفتحان فتحة الكاونتر بعرض 3.3 م في الحائط الآخر. يجب أن يوافق مهندس إنشاءات على الاثنين ويحدّد الأعمدة والجسور.", "98": "3 · الحيطان بين المحلات قد تكون حاملة للبناء", "99": "هذا المخطط يفتح فتحة كاونتر بعرض 3.3 م وفتحة بعرض 1 م لركن العائلة في هذه الحيطان. يجب أن يوافق مهندس إنشاءات على كل فتحة ويحدّد الجسر فوقها.", "100": "4 · الكهرباء تستغرق شهورًا", "101": "المطبخ الكهربائي بالكامل (فرن كومبي، طبّاخ حثّي، جلّاية، برّادات، تكييف) يحتاج إلى اشتراك ثلاثي الأطوار أكبر. نسأل شركة الكهرباء الآن لأن التكبير بطيء.", "102": "5 · الدرجة بارتفاع 1 م مشكلة قانونية", "103": "المطاعم الأكبر من 50 م² يجب أن تكون متاحة للكراسي المتحركة. ارتفاع 1 م يحتاج منحدرًا بطول 12 م تقريبًا (ميل 1:12) أو رافعة منصّة. المخطط يستخدم رافعة.", "104": "6 · سيارات ترجع إلى الخلف نحو الشارع الرئيسي", "105": "في ساعات المدارس والصلاة، السيارة التي ترجع إلى الشارع تعني حادثًا وشكوى. نرسم مسار دخول وخروج باتجاه واحد داخل الموقف.", "106": "السؤال: كم مترًا مربعًا نحتاج؟", "107": "نستخدم كل <em>135 م²<\/em>. المحل الثالث يعطينا الجلسات العائلية الهادئة، وهي سبب اختيار العائلات لنا.", "108": "<b>المحل الثالث يحمل القسم الهادئ.<\/b> فيه المقاعد الهادئة وغرفة اللعب وحمّام النساء خلف فاصل.", "109": "<b>المساحة الخاصة تحتاج غرفة خاصة.<\/b> في 90 م² يكون «ركن العائلة» مجرد طرف مستور من القاعة نفسها، والكل يرى الكل. المحل المنفصل ببابه الخاص يعطي خصوصية دون لافتة.", "110": "<b>الترخيص مرة واحدة.<\/b> رخصة المصلحة مرتبطة بالمخطط المصادق. التوسعة لاحقًا تعني رسومات جديدة وفحصًا جديدًا وأعمال بناء والمطعم مفتوح.", "111": "<b>ساعات الذروة تحتاج مطبخًا واسعًا.<\/b> خروج المدارس وما بعد الصلاة دفعات من طلبات التطبيق. محل كامل بمساحة 45 م² يتّسع لخط عمل حقيقي ومحطة تغليف لا تعيق الطبّاخين.", "112": "<b>الحساب المالي منطقي.<\/b> بأرقام تجريبية، يغطي هذا القسم الإيجار الذي نتنازل عنه بنحو 4 أطباق إضافية في اليوم. افحصوا الأرقام <a href=\"#money\">في الأسفل<\/a>.", "113": "توزيع الـ135 م²", "114": "الترتيب: المطبخ، القاعة الرئيسية، القسم الهادئ، غرفة اللعب، الحمّامات مع ممرّاتها.", "115": "المطبخ + مخزن 8 م²", "116": "القاعة الرئيسية وخط الطلب والاستلام", "117": "ركن العائلة", "118": "حمّامان", "119": "مطابخ الخدمة السريعة تأخذ عادة من 25% إلى 35% من المساحة. أقل من 30% يختنق في الذروة، و33% تترك مكانًا لطلبات التطبيق.", "120": "الفحص القانوني", "121": "المطلوب", "122": "في هذا المخطط", "123": "المطبخ (مطعم)", "124": "12 م² على الأقل (+1 لكل 10 مقاعد فوق 30)", "125": "نحو 37 م²", "126": "المخزن", "127": "8 م² على الأقل", "128": "8.1 م²", "129": "الحمّامات، من 31 إلى 60 ضيفًا", "130": "حمّامان ومغسلتان", "131": "حمّام مهيّأ (فوق 50 م²)", "132": "إلزامي، داخل المطعم", "133": "نعم، في القاعة", "134": "نعم، الاثنان", "135": "مغاسل المطبخ", "136": "شفّاط + مدخنة، فاصل دهون", "137": "إلزامي", "138": "مشمول", "139": "شاهد", "140": "تجوّل في المكان", "141": "من الشارع", "142": "من فوق", "143": "عند الدخول", "144": "<span data-only=\"A\">ركن العائلة<\/span><span data-only=\"BC\">الجلسات الهادئة<\/span>", "145": "المطبخ", "146": "من السيارة", "147": "غرفة اللعب", "148": "الحمّامات", "149": "حيطان منخفضة", "150": "الأسماء", "151": "المسارات", "152": "اسحب للتدوير · مرّر أو قرّب بإصبعين للتكبير · اسحب بالزر الأيمن أو بإصبعين للتحريك. السقف غير مرسوم لترى الداخل. الأثاث والأجهزة بمقاسها الحقيقي.", "153": "المخطط الأرضي · مقطع على ارتفاع 1.2 م · بالمتر", "154": "المخطط مع الأرقام", "155": "<i style=\"border-color:var(--ember)\"><\/i>زبون يدخل", "156": "<i style=\"border-color:var(--olive)\"><\/i>القسم الهادئ / العائلات", "157": "<i style=\"border-color:var(--ember);border-top-style:dashed\"><\/i>استلام طلبات التطبيق", "158": "<i style=\"border-color:var(--steel);border-top-style:dotted\"><\/i>الموظفون والبضاعة", "159": "المسارات", "160": "الهواء والضغط", "161": "المطبخ في الطرف الأيسر لأن حائطه الخارجي حرّ: المدخنة تصعد عليه وغرفة النفايات بجانبه.", "162": "كل قرار وسببه", "163": "منطقة منطقة", "164": "الشارع والموقف والتراس", "165": "لافتة واحدة على طول 15 م", "166": "ثلاث واجهات تُقرأ كثلاثة محلات صغيرة. شريط لافتة متصل فوقها يُقرأ كمطعم كبير واحد.", "167": "<b>المستند:<\/b> مبدأ «المنطقة المشتركة» في علم النفس: ما داخل إطار واحد يُرى شيئًا واحدًا. السائق بسرعة 50 كم/س لديه نحو 3 ثوانٍ للنظر.", "168": "لافتة على عمود عند مدخل الموقف", "169": "اللافتة العمودية على الشارع تُرى من بعيد. اللافتة المسطّحة على الواجهة لا تُرى إلا عندما تصبح بجانبها.", "170": "<b>المستند:<\/b> المتّبع في لافتات الطرق: السائق ينظر إلى الأمام لا إلى الجانب.", "171": "<span class=\"k\">27<\/span>الاتفاق على موقفين لاستلام سريع", "172": "الموقف مشترك، لذلك نطلب من أصحاب المحلات موقفين لمدة 10 دقائق قرب الدرج. إلى أن يوافقوا نَعِد الزبون باستلام سريع، ولا نَعِده بموقف.", "173": "<span class=\"k\">25<\/span>رافعة منصّة بجانب الباب الثاني", "174": "القانون يُلزم بدخول بلا درج. الرافعة تحتاج ⁦1.5 × 1.5⁩ م، أما المنحدر فيأكل 12 م من الموقف. العائلات التي معها عربات أطفال تستخدمها يوميًا.", "175": "<b>المستند:<\/b> أنظمة إتاحة الوصول (فوق 50 م²). وما نبنيه للكرسي المتحرك يخدم أيضًا عربات الأطفال وكبار السن.", "176": "<span class=\"k\">26<\/span>درج واسع بين الباب وشبّاك الاستلام", "177": "درج واحد بعرض 3.6 م يخدم الباب الرئيسي وشبّاك الاستلام، مع درابزين. 6 درجات بارتفاع 17 سم تقريبًا.", "178": "<b>المستند:<\/b> ارتفاع 1.00 م ÷ 6 = 16.7 سم للدرجة، وهو درج عام مريح.", "179": "برغولا وحاجز أحواض زرع", "180": "التراس بعمق 2 م يأخذ برغولا خشبية وحاجز أحواض على حافة بارتفاع 1 م. الظل يُبعد الشمس عن الزجاج فيخفّ الحمل على التكييف، والحافة تُلزم بحاجز قانونًا.", "181": "<b>المستند:<\/b> الحماية من السقوط عند ارتفاع 1 م، والشمس عبر الزجاج أكبر حمل على التكييف صيفًا.", "182": "القاعة الرئيسية وخط الطلب", "183": "<span class=\"k\">1<\/span>الباب الرئيسي من جهة الكاونتر، مع ستارة هوائية", "184": "تدخل فتجد خط الطلب أمامك. والباب بعيد عن قسم الجلسات الهادئة. في الذروة يُفتح مئات المرات، والستارة الهوائية تُبقي البرودة في الداخل والغبار والضجيج في الخارج.", "185": "<b>المستند:<\/b> أقصر طريق إلى أول خطوة (الزبون لا يحب الجهد)، وضياع التكييف من الأبواب المزدحمة.", "186": "<span class=\"k\">2<\/span>شاشتا طلب، ثم يصل الطعام إلى الطاولة", "187": "الشاشتان بجانب الطابور وبعيدتان عن الباب. يطلب الزبون من الشاشة أو التطبيق أو الكاونتر، ويأخذ رقم طاولة، والموظف يوصل الطعام.", "188": "<span class=\"k\">3<\/span>رفوف استلام طلبات التطبيق داخل الباب", "189": "خزائن مدفّأة داخل الحائط: يملؤها الموظف من جهة المطبخ ويأخذ الزبون كيسه من جهة القاعة. مستخدم التطبيق يدخل ويخرج في نحو 15 ثانية دون الوقوف في الطابور.", "190": "<b>المستند:<\/b> رفوف الاستلام الرقمي في سلاسل المطاعم السريعة (Sweetgreen وChipotle). ينسجم مع ميزة «تتبّع طلبك» في تطبيقنا.", "191": "<span class=\"k\">5<\/span>خط تجميع مفتوح: بروتين ← نشويات ← ألياف", "192": "الخط بالترتيب نفسه لشاشة بناء الطبق في التطبيق. يرى الزبون طبقه يُركّب ويُوزن على ميزان في كل محطة. «موزون» تعني حرفيًا أنه وُزِن.", "193": "<b>المستند:<\/b> دراسة (Buell وNorton، 2011): يقدّر الناس الطعام أكثر حين يرون العمل فيه. ورؤية التحضير تُثبت أنه صحي. ومطابقة التطبيق تجعل الأمر مألوفًا.", "194": "لوحة القائمة بثلاثة أعمدة مرقّمة", "195": "فوق الخط: بروتين · نشويات · ألياف، مرقّمة 1 ثم 2 ثم 3 باتجاه حركة الخط. ثلاثة خيارات في كل مرة، وليس حائطًا من الأصناف.", "196": "<b>المستند:<\/b> قانون Hick: كلما قلّت الخيارات في الخطوة أسرع القرار وأسرع الطابور.", "197": "<span class=\"k\">7<\/span>بار على الشبّاك مقابل الشارع", "198": "4 كراسٍ عالية لمن يأكل وحده، كالعمّال والطلاب. في الليل يصبح البار المضاء المشغول إعلانًا مجانيًا لكل سيارة تمرّ.", "199": "<b>المستند:<\/b> بعض الناس يحبون رؤية الخارج، ووجود زبائن ظاهرين يشجّع المارّة على الدخول.", "200": "<span class=\"k\">8<\/span>كنبة طويلة مع طاولات لشخصين", "201": "كنبة على طول الحائط مع 4 طاولات صغيرة تُضمّ لتصبح طاولات لـ4 أو 6. الممرّ بعرض 1.8 م يتّسع للصواني وللكرسي المتحرك (دائرة دوران 1.5 م) ولمن يتّجه إلى القسم الهادئ.", "202": "<b>المستند:<\/b> المقاعد المرنة تُبقي عددًا أكبر مشغولًا، مع مساحة دوران للكرسي المتحرك.", "203": "جلسات هادئة: فواصل لا غرفة", "204": "<span class=\"k\">13<\/span>فاصل 1.8 م مع التفافة عند الفتحة", "205": "مصمت حتى 1.4 م وفوقه مشربية خشبية تمرّر الضوء. وفاصل قصير ثانٍ خلف الفتحة يقطع الرؤية المباشرة من القاعة.", "206": "<span class=\"k\">13<\/span>فواصل متفرّقة بارتفاعين", "207": "ارتفاع 1.4 م يستر الجالس من أغلب الزوايا ويُبقي القاعة مفتوحة. و1.8 م فقط حول المقاعد الستة الأكثر خصوصية. أقل من 1.4 م تظهر الرؤوس.", "208": "<span class=\"k\">30<\/span>12 مقعدًا مكشوفًا، 16 نصف خاص، 6 الأكثر خصوصية", "209": "المكشوف: القاعة. نصف الخاص: جلستا كنب والكنبة الطويلة. الأكثر خصوصية: جلسة الكنب الوسطى والطاولة المستورة لشخصين. الجلسة الوسطى هي الأهدأ، بعيدة عن الباب وعن غرفة اللعب.", "210": "<span class=\"k\">9<\/span>إبقاء الباب الأمامي الثاني", "211": "من يريد القسم الهادئ يصعد من الرافعة ويجلس دون المرور بالطابور. اللافتة «جلسات هادئة»، ولا نسمّي المكان بمن يجلس فيه.", "212": "<span class=\"k\">11<\/span>3 جلسات كنب وكنبة طويلة", "213": "22 مقعدًا. طاولات الكنبة الطويلة تُضمّ لعائلة كبيرة، والممرّ إلى غرفة اللعب بعرض 2 م تقريبًا.", "214": "<span class=\"k\">29<\/span>غرفة اللعب في الزاوية الخلفية البعيدة", "215": "أبعد نقطة عن البابين، فعلى الطفل الصغير أن يقطع القسم الهادئ كله قبل أن يصل إلى الشارع.", "216": "ركن العائلة: خصوصية دون لافتة منع", "217": "نسمّيه «ركن العائلة»، وليس «قسم النساء»", "218": "مجموعات النساء والعائلات والأزواج يختارونه من تلقاء أنفسهم، والرجال وحدهم يتّجهون إلى القاعة. لا أحد يُوجَّه إلى مكان، فيبدو الأمر طبيعيًا لا مفروضًا.", "219": "<b>المستند:<\/b> الخيار الجاهز الجيد يوجّه أفضل من القانون. ولافتة «للنساء فقط» تُحرج وتُبعد العائلات التي فيها رجال.", "220": "<span class=\"k\">9<\/span>باب أمامي خاص", "221": "تصعد العائلة من الرافعة وتدخل مباشرة، دون المرور بطابور الرجال أو بار الشبّاك.", "222": "<b>المستند:<\/b> يلغي أكثر لحظة محرجة في الزيارة. المطاعم العربية تسمّيه مدخل العائلات.", "223": "<span class=\"k\">10<\/span>مشربية خشبية خلف الزجاج", "224": "الجالس يرى الخارج، والشارع لا يرى الداخل. في الليل يكون الداخل أنور من الشارع فيصبح الزجاج العادي واجهة عرض، لذلك المشربية مهمة جدًا بعد الغروب.", "225": "<b>المستند:<\/b> الجهة الأنور من الزجاج هي المرئية. وهي طريقة محلية مألوفة للخصوصية.", "226": "<span class=\"k\">13<\/span>التفافة على شكل L عند الفتحة الداخلية", "227": "فتحة بعرض 1 م من القاعة في الخلف، خلف مشربية، فتلتفّ قبل أن ترى الداخل. النادل وأفراد العائلة يمرّون، والغريب لا يرى من خلالها.", "228": "<b>المستند:<\/b> قطع خط النظر المباشر يعطي خصوصية دون باب مغلق.", "229": "<span class=\"k\">11<\/span><span class=\"k\">12<\/span>جلسات كنب بظهر عالٍ وطاولة كبيرة", "230": "3 جلسات كنب لـ4 أشخاص بظهر عالٍ تعطي كل طاولة خصوصيتها. وطاولة لـ6 تناسب حجم عائلة حقيقية في كفر قاسم.", "231": "<b>المستند:<\/b> جلسات الكنب أكثر المقاعد طلبًا في المطاعم لأن ظهرك محميّ.", "232": "الطلب من الطاولة", "233": "رمز QR على كل طاولة يفتح التطبيق للطلب والدفع، والموظف يوصل الطعام. لا تضطر النساء للوقوف في طابور القاعة. هذه ميزة مستقبلية في التطبيق (رقم طاولة).", "234": "<b>المستند:<\/b> ضغطة واحدة بدل المشي عبر القاعة.", "235": "<span class=\"k\">14<\/span>حمّام خاص مع طاولة تغيير للرضّع", "236": "لا تحتاج النساء والأمهات لعبور القاعة. مرآة ورفّ وطاولة تغيير قابلة للطيّ.", "237": "<b>المستند:<\/b> القانون يُلزم بحمّامين لـ31 إلى 60 ضيفًا، فنضع الثاني حيث يفيد أكثر.", "238": "ألطف وأدفأ من القاعة", "239": "أرضية خشبية، قماش زيتوني، إنارة دافئة قابلة للتخفيت، ألواح عازلة للصوت، ومنظّم حرارة خاص.", "240": "<b>المستند:<\/b> شكل الغرفة يقول لمن هي، فلا حاجة للافتة.", "241": "حمّامان ظهرًا لظهر", "242": "<span class=\"k\">14<\/span>النساء: الدخول من القسم الهادئ", "243": "⁦1.6 × 2.1⁩ م من الداخل، خلف ممرّ خاص فيه مغسلة ورفّ تغيير. باب منزلق.", "244": "<span class=\"k\">15<\/span>الرجال: الدخول من القاعة", "245": "صورة طبق الأصل. حائط تمديدات واحد، أي خط مواسير واحد. وفيه رفّ تغيير أيضًا، للآباء.", "246": "<span class=\"k\">16<\/span>مغسلة مفتوحة في القاعة", "247": "لغسل اليدين قبل الأكل وبعده دون انتظار الحمّام.", "248": "الحمّامات وغسل اليدين", "249": "<span class=\"k\">15<\/span>حمّام مهيّأ في القاعة، للجميع", "250": "نحو ⁦2.8 × 2.1⁩ م مع دائرة دوران 1.5 م ومقابض مساندة وباب يفتح للخارج. يستخدمه الرجال ومستخدمو الكرسي المتحرك من الجنسين.", "251": "<b>المستند:<\/b> أنظمة إتاحة الوصول: يجب أن يكون داخل المطعم. حمّام خارج المحل لا يُحتسب.", "252": "<span class=\"k\">16<\/span>مغسلة يدين مفتوحة في القاعة", "253": "كثيرون يغسلون أيديهم قبل الأكل وبعده. مغسلة مفتوحة عند الحائط الخلفي تعني دخولًا أقل للحمّام وحمّامًا أنظف.", "254": "<b>المستند:<\/b> عادة محلية. أغلب المطاعم العربية فيها مغسلة، وغيابها يُلاحَظ.", "255": "المطبخ", "256": "في المحل الطرفي", "257": "له حائط خارجي خاص للمدخنة (<span class=\"k\" style=\"display:inline-block\">19<\/span>) وباب خدمة (<span class=\"k\" style=\"display:inline-block\">24<\/span>)، فلا تمرّ البضاعة ولا النفايات عبر قاعة الطعام. وروائح الطبخ أبعد ما يمكن عن الجلسات الهادئة.", "258": "<b>المستند:<\/b> مفتّشو الصحة يطلبون فصل مسار النظيف عن المتّسخ، وأنظمة المداخن، وإبعاد الروائح عن الزبائن.", "259": "كهرباء بالكامل، بلا غاز", "260": "لا رخصة تمديد غاز ولا فحوصات غاز، مطبخ أبرد وهواء أنظف. الثمن هو اشتراك كهرباء أكبر (الخطر 4).", "261": "<b>المستند:<\/b> الطبّاخ الحثّي وفرن الكومبي الكهربائي معتمدان في المطابخ السريعة الحديثة، وتصاريح أقل.", "262": "لا مقلاة عميقة عند الافتتاح", "263": "نبدأ بالمشواة والصاج وفرن الكومبي. إذا استمر الزبائن بطلب صنف مقلي نجرّبه حينها. نطلب من مهندس التهوية الآن أن يترك مكانًا تحت الشفّاط وسعة للدهون، حتى لا تكون إضافته لاحقًا إعادة بناء.", "264": "مطبخ تحت جلسة: ثلاث حمايات", "265": "1. مروحة الشفط في أعلى المدخنة، فيكون الأنبوب داخل البناء تحت الشفط ولا يدفع أي تسريب الدخان إلى الداخل. 2. وحدة معالجة روائح (فلتر كهربائي + كربون) قبل المروحة. 3. سقف مقاوم للحريق بين المطعم والجلسة فوقه، والأنبوب يمرّ خارج الحائط لا داخل البناء.", "266": "<b>المستند:<\/b> شكاوى الروائح أكثر خلاف ترخيص شيوعًا للمطاعم القريبة من البيوت، والإطفاء يطلب فصلًا بين الطابق التجاري والسكني.", "267": "<span class=\"k\">28<\/span>غرفة نفايات مغلقة في الطرف الحرّ", "268": "لا يوجد باب خلفي، فتخرج النفايات من باب خدمة المطبخ مباشرة إلى غرفة مغلقة مهوّاة بجانب الحائط. لا تعبر قاعة الطعام، والشاحنة تأخذها من الموقف.", "269": "<b>المستند:<\/b> مفتّشو الصحة يطلبون فصل مسار النظيف عن المتّسخ، وحاوية مكشوفة عند الباب تقطع الشهية.", "270": "<span class=\"k\">23<\/span>مخزن 8.1 م² مع مجمّدة", "271": "مواد جافة وتغليف ومجمّدة أفقية. يستوفي الحدّ القانوني 8 م² وله باب إلى المطبخ.", "272": "<b>المستند:<\/b> أنظمة الصحة للمطاعم.", "273": "التشطيبات", "274": "بلاط أرضي مانع للانزلاق (R11–R12) بميل نحو المصارف، وزوايا مدوّرة بين الحائط والأرض، وبلاط قابل للغسل بكامل الارتفاع، وفاصل دهون مع عقد تفريغ.", "275": "<b>المستند:<\/b> البلاط حتى 1.8 م على الأقل وأرضية تميل إلى المصرف شرط إلزامي، وفاصل الدهون شرط معتاد للترخيص.", "276": "الجهاز", "277": "ماذا يفعل لموزون", "278": "لماذا هذا بالذات", "279": "<span class=\"k\" style=\"display:inline-block;font:600 11px/18px var(--f-mono);background:var(--ember-fill);color:#fff;border-radius:50%;width:18px;text-align:center\">17<\/span> فرن كومبي كهربائي، 6 صوانٍ", "280": "يشوي الدجاج والسلمون، ويطهو الأرز والخضار على البخار، ويخبز البطاطا الحلوة، كلها على دفعات. هذا هو الفرن الأساسي.", "281": "البخار مع الحرارة يُبقي صدر الدجاج طريًا بلا زيت. والبرامج المحفوظة تطبخ بالطريقة نفسها كل مرة، فتبقى القيم الغذائية في التطبيق صحيحة.", "282": "<span class=\"k\" style=\"display:inline-block;font:600 11px/18px var(--f-mono);background:var(--ember-fill);color:#fff;border-radius:50%;width:18px;text-align:center\">18<\/span> صاج مسطّح + طبّاخ حثّي", "283": "تحمير البروتين حسب الطلب، البيض، الحلوم، الصلصات والتقليب السريع.", "284": "دخان أقل بكثير من مشواة الفحم، وبلا لهب مكشوف.", "285": "طنجرة أرز تجارية / قدر بخاري", "286": "الأرز والبرغل والفريكة: قاعدة النشويات.", "287": "تعمل وحدها، وتحفظ الحرارة، وتناسب نشوياتنا المحلية.", "288": "<span class=\"k\" style=\"display:inline-block;font:600 11px/18px var(--f-mono);background:var(--ember-fill);color:#fff;border-radius:50%;width:18px;text-align:center\">5<\/span> خط التجميع: أحواض ساخنة + سكة مبرّدة + واقٍ زجاجي", "289": "الخط المقابل للزبون: بروتين ساخن، نشويات ساخنة، ألياف باردة.", "290": "يبقى الساخن ساخنًا والبارد باردًا بحرارة آمنة أمام الزبون.", "291": "موازين رقمية في كل محطة", "292": "كل حصة تُوزن.", "293": "اسم العلامة وعد، والميزان ينفّذه أمام عين الزبون.", "294": "<span class=\"k\" style=\"display:inline-block;font:600 11px/18px var(--f-mono);background:var(--ember-fill);color:#fff;border-radius:50%;width:18px;text-align:center\">20<\/span> مبرّد سريع تحت الطاولة", "295": "يبرّد الطعام المطبوخ بسرعة لوجبات اليوم التالي والباقات.", "296": "طبخ وتبريد آمن لميزة خطط الوجبات في التطبيق. بدونه يبقى الطعام طويلًا في حرارة غير آمنة.", "297": "جهاز تغليف بالتفريغ + طابعة ملصقات", "298": "علب خطط الوجبات مع القيم الغذائية مطبوعة على الملصق.", "299": "مظهر احترافي وصلاحية أطول.", "300": "<span class=\"k\" style=\"display:inline-block;font:600 11px/18px var(--f-mono);background:var(--ember-fill);color:#fff;border-radius:50%;width:18px;text-align:center\">21<\/span> برّادان عموديان + مجمّدة أفقية", "301": "مخزون اليوم قرب الخط، والمجمّدة في المخزن.", "302": "غرفة تبريد لا تتّسع في 45 م² ولا حاجة لها بهذا الحجم.", "303": "<span class=\"k\" style=\"display:inline-block;font:600 11px/18px var(--f-mono);background:var(--ember-fill);color:#fff;border-radius:50%;width:18px;text-align:center\">22<\/span> جلّاية غطاء + حوض طناجر بقسمين", "304": "دورات من 60 إلى 90 ثانية لأطباق السيراميك.", "305": "السيراميك للأكل في المطعم يبدو فاخرًا ويقلّل كلفة التغليف.", "306": "<span class=\"k\" style=\"display:inline-block;font:600 11px/18px var(--f-mono);background:var(--ember-fill);color:#fff;border-radius:50%;width:18px;text-align:center\">19<\/span> شفّاط 4.6 م مع فلاتر + إطفاء تلقائي", "307": "يغطي فرن الكومبي والصاج والطبّاخ الحثّي وطنجرة الأرز.", "308": "شرط للترخيص. الإطفاء يطلب عادة نظام إطفاء تلقائي داخل الشفّاط.", "309": "لن نشتري عند الافتتاح", "310": "مقلاة عميقة، مشواة فحم، فرن بيتزا، غرفة تبريد.", "311": "لا تناسب العلامة، أو تُدخّن، أو أكبر من المكان.", "312": "التكييف والتهوية", "313": "منطقة تكييف للطعام وأخرى للمطبخ", "314": "القاعة والقسم الهادئ يتشاركان الهواء. أجزاء أقل من A، لكن بدرجة حرارة واحدة للاثنين.", "315": "<span class=\"k\">29<\/span>غرفة اللعب لها هواؤها", "316": "الغرفة الزجاجية المغلقة تصبح خانقة. نعطيها فتحة تزويد وفتحة شفط.", "317": "المطبخ يسحب الهواء نحو الشفّاط", "318": "روائح الطبخ تبتعد عن الطاولات. والحمّامات تُشفط إلى الخارج.", "319": "هواء نقي بديل", "320": "الشفّاط يحتاج هواءً بديلًا. والوحدات الخارجية بعيدة عن جلسة السطح.", "321": "التكييف والتهوية", "322": "3 مناطق، 3 منظّمات حرارة", "323": "للقاعة وركن العائلة والمطبخ وحدة خاصة لكل منها، مخفية فوق سقف مستعار بفتحات طولية. ركن العائلة يتحكّم بحرارته.", "324": "<b>أحجام تقريبية يؤكدها المهندس:<\/b> القاعة نحو 36,000 BTU، ركن العائلة نحو 36,000 BTU، تبريد موضعي للمطبخ نحو 24,000 BTU.", "325": "الهواء يتحرك: ركن العائلة ← القاعة ← المطبخ", "326": "ندفع هواءً أكثر قليلًا إلى ركن العائلة ونسحب أكثر قليلًا من المطبخ (ضغط موجب ثم متعادل ثم سالب). الروائح والحرارة تتّجه دائمًا نحو المطبخ، لا نحو العائلات.", "327": "<b>المستند:<\/b> موازنة الهواء المعتادة في المطاعم. شغّلوا زر «الهواء والضغط» في المخطط لرؤيتها.", "328": "هواء بديل للشفّاط", "329": "الشفّاط يسحب آلاف الأمتار المكعّبة في الساعة. بدون هواء نقي بديل تنصفق الأبواب ويضعف الشفّاط وتصبح القاعة كثيرة التيارات.", "330": "<b>المستند:<\/b> التصميم المعتاد أن يكون الهواء البديل من 80% إلى 90% من هواء الشفط.", "331": "الوحدات الخارجية بعيدة عن جلسة السطح", "332": "لا على التراس ولا على الواجهة. إن وُضعت على السطح ففي زاوية مستورة بعيدة عن مكان جلوس العائلة، على قواعد مانعة للاهتزاز. والمهندس يفحص الضجيج عند المقاعد.", "333": "الإنارة والصوت والألوان", "334": "إنارة دافئة تُظهر الألوان الحقيقية", "335": "الطعام: 3000 K ومؤشر ألوان CRI 90 فأعلى، فتبدو الخضار طازجة والسلمون ورديًا. المطبخ: 4000 K بشدة 500 لوكس أو أكثر. القسم الهادئ: دافئ وقابل للتخفيت. والواجهة مضاءة ليلًا.", "336": "<b>المستند:<\/b> المتّبع في إنارة الطعام: الإنارة الرخيصة (مؤشر 80 تقريبًا) تجعل الخضار رمادية.", "337": "ألواح سقف عازلة للصوت", "338": "البلاط والزجاج والعائلات الكبيرة تجعل المكان صاخبًا. الألواح الماصّة للصوت، خصوصًا في القسم الهادئ، تُبقي الحديث مريحًا.", "339": "<b>المستند:<\/b> الضجيج من أكثر الشكاوى في المطاعم، وهو يقصّر الزيارة دون أن نلاحظ.", "340": "قاعدة ⁦60-30-10⁩ بألوان التطبيق", "341": "60% حيطان بلون الكتان والحجر، 30% خشب وزيتوني، 10% برتقالي جمري. الجمري يظهر فقط في اللافتة ونقطة الطلب والكراسي العالية، فتذهب العين إلى مكان الطلب.", "342": "<b>المستند:<\/b> الشيء الوحيد المختلف في لونه يُلاحَظ. وهذه ألوان تطبيق موزون، فيبدو المكان والتطبيق علامة واحدة.", "343": "ما لا ننصح به", "344": "ثلاث طرق أخرى لاستخدام المحلات", "345": "هل المحل الثالث يستحق إيجاره؟", "346": "الفحص المالي", "347": "إيجار محل واحد لو أجّرناه (₪ في الشهر)", "348": "متوسط سعر الطبق مع الضريبة (₪)", "349": "كلفة الطعام والتغليف (% من السعر الصافي)", "350": "أيام العمل في الشهر", "351": "الأرقام المبدئية أمثلة وليست أرقامنا. ضريبة القيمة المضافة 18% وتُطرح قبل حساب الربح.", "352": "يغطي المحل الثالث الإيجار الضائع عندما يضيف", "353": "<span id=\"mDay\">–<\/span> طبق في اليوم", "354": "الأطباق الإضافية في الشهر: <span id=\"mMonth\">–<\/span>، ويبقى من كل طبق <span id=\"mEach\">–<\/span> بعد كلفة الطعام. كلفة الموظفين لا تتغير تقريبًا: الطاقم نفسه يخدم القسمين.", "355": "الخطوات القادمة", "356": "ننفّذها بهذا الترتيب", "357": "طلب ملف معلومات (<span dir=\"rtl\">תיק מידע<\/span>) عن القسيمة من قسم الهندسة في بلدية كفر قاسم، والتأكد أن المطعم استعمال مسموح.", "358": "طلب ورقة متطلبات المطاعم من قسم ترخيص المصالح.", "359": "توكيل مهندس معماري مرخّص لتقديم طلب تغيير الاستعمال، وإعطاؤه هذه الصفحة كموجز.", "360": "مهندس إنشاءات يفحص الحائطين بين المحلات قبل فتح أي فتحة.", "361": "سؤال شركة الكهرباء عن الاشتراك الحالي للمحلات وما يتطلبه تكبيره إلى ثلاثة أطوار.", "362": "مستشار مطابخ أو مورّد أجهزة يرسم المطبخ النهائي لمصادقة وزارة الصحة.", "363": "مهندس تكييف يحدّد قدرة المكيّفات والهواء البديل والشفّاط ومسار المدخنة.", "364": "مستشار أمان من الحريق يجهّز مصادقة الإطفاء.", "365": "بعد ذلك فقط نتعاقد مع المقاولين ونطلب الأجهزة.", "366": "<b>مؤكد:<\/b> الدخول من الأمام فقط، وفوق المحلات جلسة للعائلة (البيوت أبعد في الخلف)، والمواقف مشتركة، والحائط الأيسر حرّ. <b>ما زال افتراضًا:<\/b> الدرجة 1.00 م كاملة، والسقف نحو 3 م، والموقف صف واحد في الأمام. يجب قياسها قبل أن يرسم المعماري.", "367": "جولة المراجعة 1: ما أخذنا به وما لم نأخذ", "368": "<b>أخذنا:<\/b> السطح جلسة والمواقف مشتركة؛ الخيار C بخصوصية متدرّجة؛ اسم محايد «جلسات هادئة»؛ شاشتا طلب؛ إيصال الطعام إلى طاولات مرقّمة؛ لا مقلاة عند الافتتاح بدل المنع الدائم؛ لا نعلن عن سعة غرفة اللعب؛ خطوط الرؤية إلى غرفة اللعب؛ قياس المسافات بين المقاعد.", "369": "<b>لم نأخذ:<\/b> إضافة أطباق مميزة (في التطبيق 6)؛ نقطة استلام التطبيق والخط المفتوح والكاونتر ومطبخ 45 م² والحمّامان ظهرًا لظهر وفحوص الإنشاء والحريق (موجودة أصلًا)؛ إلغاء B (أبقيناه بجانب C)؛ فواصل منخفضة حتى 1.2 م (تظهر الرؤوس)؛ ميزانية لعب من ₪5,000 إلى ₪8,000 (لا يسندها عرض سعر)؛ مقارنات المطاعم المحلية (أحد الأمثلة المرفقة في فلوريدا).", "370": "<b>مؤجّل لأنه لا يخص المخطط:<\/b> شاشة «ساعدني أختار»، ومرشد وجبات في الذروة، وخيارات خضار أكثر، وبروتينات متغيّرة، وتجربة تذوّق محلية.", "371": "المصادر", "372": "على ماذا يستند هذا", "373": "أنظمة الصحة لبيوت الأكل 1983 (المساحات، الحمّامات، المغاسل): <a href=\"https://he.wikisource.org/wiki/%D7%AA%D7%A7%D7%A0%D7%95%D7%AA_%D7%A8%D7%99%D7%A9%D7%95%D7%99_%D7%A2%D7%A1%D7%A7%D7%99%D7%9D_(%D7%AA%D7%A0%D7%90%D7%99_%D7%AA%D7%91%D7%A8%D7%95%D7%90%D7%94_%D7%A0%D7%90%D7%95%D7%AA%D7%99%D7%9D_%D7%9C%D7%91%D7%AA%D7%99_%D7%90%D7%95%D7%9B%D7%9C)\">Wikisource<\/a>، <a href=\"https://www.nevo.co.il/law_html/law00/4867.htm\">Nevo<\/a>، <a href=\"https://rve.co.il/%D7%A9%D7%98%D7%97%D7%99%D7%9D-%D7%9C%D7%91%D7%AA%D7%99-%D7%90%D7%95%D7%9B%D7%9C/\">ملخص RVE<\/a>", "374": "إتاحة الوصول في المطاعم: <a href=\"https://aisrael.org/wp-content/uploads/2026/03/rest.pdf\">دليل Access Israel<\/a>، <a href=\"https://www.nevo.co.il/law_html/law01/500_865.htm\">أنظمة إتاحة الخدمة 2013<\/a>", "375": "ارتفاع المدخنة وفاصل الدهون: <a href=\"https://arubot.co.il/%D7%AA%D7%93%D7%99%D7%A8%D7%95%D7%AA-%D7%98%D7%99%D7%A4%D7%95%D7%9C%D7%99%D7%9D-%D7%A2%D7%A4-%D7%AA%D7%A7%D7%9F/\">ملخص أنظمة المداخن<\/a>، <a href=\"https://mitzpe-ramon.muni.il/%D7%9E%D7%A4%D7%A8%D7%98-%D7%A8%D7%A9%D7%95%D7%AA%D7%99-%D7%93%D7%A8%D7%99%D7%A9%D7%95%D7%AA-%D7%9C%D7%9E%D7%A0%D7%99%D7%A2%D7%AA-%D7%9E%D7%98%D7%A8%D7%93%D7%99%D7%9D-%D7%9E%D7%91%D7%99%D7%AA-%D7%94/\">متطلبات الترخيص في متسبيه رمون<\/a>، <a href=\"https://www.t-rishuy.co.il/wp-content/uploads/2017/12/%D7%94%D7%A0%D7%97%D7%99%D7%95%D7%AA-%D7%95%D7%AA%D7%A7%D7%A0%D7%95%D7%AA-%D7%9C%D7%91%D7%AA%D7%99-%D7%90%D7%95%D7%9B%D7%9C-%D7%93%D7%92%D7%A9%D7%99%D7%9D.pdf\">إرشادات ترخيص المطاعم (PDF)<\/a>", "376": "نسب المساحات في مطاعم الخدمة السريعة: <a href=\"https://kitchnry.com/restaurant-kitchen-layout-guide/\">Kitchnry<\/a>، <a href=\"https://www.menubly.com/blog/floor-plan-in-restaurant/\">Menubly<\/a>، <a href=\"https://plan7architect.com/how-big-should-a-restaurant-be-size-guide-ai2/\">Plan7<\/a>، <a href=\"https://franchise.eatbreadless.com/blog/fast-casual-square-footage-requirements/\">Breadless<\/a>", "377": "علم النفس: Buell وNorton، «The Labor Illusion» (2011)؛ Appleton، نظرية الاستطلاع والملجأ (1975)؛ قانون Hick؛ أثر Von Restorff.", "378": "هذا تصميم أولي لإطلاع المعماري، وليس مخطط ترخيص. المقاسات تقديرية، والكلمة الأخيرة للأنظمة المحلية والمهندسين."};
+const AR_JS={"Main door + air curtain": "الباب الرئيسي + ستارة هوائية", "2 self-order screens": "شاشتا طلب ذاتي", "App pickup shelves (heated, pass-through)": "رفوف استلام التطبيق (مدفّأة، من الجهتين)", "Walk-up pickup window": "شبّاك استلام من الخارج", "Assembly line: protein → carb → fibre": "خط التجميع: بروتين ← نشويات ← ألياف", "Pay point, end of line": "الدفع في نهاية الخط", "Window bar, 4 stools": "بار الشبّاك، 4 كراسٍ", "Banquette 2-tops (join to 4/6)": "كنبة طويلة وطاولات لشخصين (تُضمّ لـ4 أو 6)", "Family door": "باب العائلات", "Mashrabiya screens behind glass": "مشربية خلف الزجاج", "High-back booths": "جلسات كنب بظهر عالٍ", "Family table for 6": "طاولة عائلية لـ6", "L-turn privacy screen": "فاصل خصوصية على شكل L", "Family toilet + baby change": "حمّام العائلات + تغيير الرضّع", "Accessible toilet (everyone)": "حمّام مهيّأ (للجميع)", "Handwash basin + water": "مغسلة يدين + ماء", "Combi oven (your oven)": "فرن كومبي", "Griddle + induction": "صاج + طبّاخ حثّي", "Hood → chimney up the end wall": "شفّاط ← مدخنة على الحائط الطرفي", "Prep table + blast chiller": "طاولة تحضير + مبرّد سريع", "Fridges": "برّادات", "Dishwasher, pot sink, grease separator": "جلّاية، حوض طناجر، فاصل دهون", "Store 8.1 m² + freezer": "مخزن 8.1 م² + مجمّدة", "Service door (goods, garbage)": "باب الخدمة (بضاعة ونفايات)", "Platform lift": "رافعة منصّة", "Stairs, 6 × 16.7 cm": "درج: 6 درجات بارتفاع 16.7 سم", "Pickup bays, to agree with neighbours": "موقفا استلام (بالاتفاق مع الجيران)", "Closed bin store": "غرفة نفايات مغلقة", "Quiet-side door": "باب الجلسات الهادئة", "Banquette 2-tops, push together": "كنبة طويلة وطاولات تُضمّ", "1.8 m screen with a turn at the opening": "فاصل 1.8 م مع التفافة عند الفتحة", "Women: accessible toilet + lobby": "النساء: حمّام مهيّأ + ممرّ", "Men: accessible toilet + lobby": "الرجال: حمّام مهيّأ + ممرّ", "Open handwash basin + water": "مغسلة مفتوحة + ماء", "Play room 2.9 × 3.4 m": "غرفة لعب ⁦2.9 × 3.4⁩ م", "Separate screens, 1.4 m and 1.8 m": "فواصل متفرّقة: 1.4 م و1.8 م", "Most private seats (booth + screened 2-top)": "المقاعد الأكثر خصوصية (كنب + طاولة مستورة)", "FAMILY LOUNGE · 22": "22 مقعدًا", "MAIN HALL · 12": "12 مقعدًا", "QUIET · 22": "22 مقعدًا", "PLAY · 10 m²": "10 م²", "KITCHEN": "", "COVERED TERRACE": "", "SHARED PARKING · STEP 1.00 m": "الدرجة 1.00 م", "+ pos": "موجب", "− neg": "سالب", "shared": "مشترك", "exhaust": "عادم", "street side ↓": "↓ جهة الشارع", "Recommended": "موصى به", "Rejected": "مرفوض", "Low-risk test": "تجربة قليلة المخاطرة", "Options B and C": "الخياران B وC", "All 3 units, family lounge at one end": "المحلات الثلاثة، وركن العائلة في طرف", "2 units (90 m²), rent the third": "محلان (90 م²) وتأجير الثالث", "McDonald's-style: counter across all 3": "على طريقة ماكدونالدز: كاونتر على طول الثلاثة", "1 unit, pickup only (45 m²), rent 2": "محل واحد للاستلام فقط (45 م²) وتأجير اثنين", "34 seats in two rooms that feel different": "34 مقعدًا في غرفتين بإحساس مختلف", "Kitchen at the end: chimney and service door": "المطبخ في الطرف: مدخنة وباب خدمة", "Licensed once, at full size": "ترخيص مرة واحدة بالحجم الكامل", "+ Keeps about ₪3,500/month of rent (example)": "+ يُبقي نحو ₪3,500 إيجارًا في الشهر (مثال)", "− The \"family corner\" is the end of the same room, so there is no real privacy": "− «ركن العائلة» طرف الغرفة نفسها، فلا خصوصية حقيقية", "− About 22 seats; a cramped line at pickup peaks": "− نحو 22 مقعدًا، وخط ضيّق في الذروة", "− Growing later means a new permit and building work while open": "− التوسعة لاحقًا تعني ترخيصًا جديدًا وبناءً والمطعم مفتوح", "+ Familiar, one big room": "+ مألوف، قاعة كبيرة واحدة", "− Everyone sits in a 5 m-deep strip against the street glass, so nobody has a refuge": "− الجميع في شريط بعمق 5 م على زجاج الشارع، فلا ركن مستور", "− The kitchen has no free end wall, so the duct comes up through the roof seating": "− لا حائط حرّ للمطبخ، فيصعد أنبوب الدخان عبر جلسة السطح", "− Toilets are reached through the dining room": "− الوصول للحمّامات عبر قاعة الطعام", "+ Cheapest; under 50 m², so no accessible toilet is required": "+ الأرخص، وأقل من 50 م² فلا يلزم حمّام مهيّأ", "+ Tests demand with two units of rent coming in": "+ يختبر الطلب مع دخل إيجار محلين", "− Delivery is off at launch, so you live on pickup alone": "− لا توصيل عند الافتتاح، فالاعتماد على الاستلام فقط", "− No families, no dine-in experience, little brand presence": "− لا عائلات ولا جلوس، وحضور ضعيف للعلامة", "Both in the far corner": "الحمّامان في الزاوية البعيدة", "On the line between the two sides": "على الخط الفاصل بين القسمين", "Orange: a man crossing the whole quiet side.": "البرتقالي: رجل يعبر قسم الجلسات الهادئة كله.", "Green: women. Orange: men. The paths never meet.": "الأخضر: النساء. البرتقالي: الرجال. المساران لا يلتقيان.", "The 3D model could not load here. The floor plan below shows the same layout.": "تعذّر تحميل المجسّم هنا. المخطط في الأسفل يعرض الترتيب نفسه."};
+let LANG=DEFAULT_LANG;try{LANG=localStorage.getItem('mz-lang')||DEFAULT_LANG;}catch(e){}
+const tr=t=>LANG==='ar'&&t in AR_JS?AR_JS[t]:t;
+const EN={};
+// labels hold an <input>, so only their text node is swapped
+const textOf=e=>e.tagName==='LABEL'?e.firstChild.nodeValue:e.innerHTML;
+document.querySelectorAll('[data-i]').forEach(e=>EN[e.dataset.i]=textOf(e));
+function setLang(l){
+  LANG=l;try{localStorage.setItem('mz-lang',l);}catch(e){}
+  const root=document.documentElement;root.lang=l;root.dir=l==='ar'?'rtl':'ltr';
+  document.querySelectorAll('[data-i]').forEach(e=>{const v=(l==='ar'?AR:EN)[e.dataset.i];if(e.tagName==='LABEL')e.firstChild.nodeValue=v;else e.innerHTML=v;});
+  document.querySelectorAll('[data-lang]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.lang===l));
+  renderAlts();runMoney();setDesign(DESIGN);
+}
+
+/* ===== 2D plan ===== */
+function drawPlan(key){
+  const D=DESIGNS[key],{WALLS,GLASS,MASH,FLOORS,DOORS,SCREEN,F,MARKS,PATHS}=D;
+  const S=44,X0=-2.1,Y1=10.6,W=(17.3-X0)*S,H=(Y1+5.6)*S;
+  const sx=x=>(MXP(x)-X0)*S, sy=y=>(Y1-y)*S;
+  const svg=document.getElementById('plan');svg.innerHTML='';
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  const NS='http://www.w3.org/2000/svg';
+  const el=(t,a,p=svg)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);p.appendChild(e);return e;};
+  const rect=(x,y,w,d,cls,p)=>el('rect',{x:Math.min(sx(x),sx(x+w)),y:sy(y+d),width:w*S,height:d*S,class:cls},p);
+  const defs=el('defs',{});const mk=el('marker',{id:'arr',viewBox:'0 0 10 10',refX:8,refY:5,markerWidth:6,markerHeight:6,orient:'auto-start-reverse'},defs);
+  el('path',{d:'M0,0 L10,5 L0,10 z',fill:'var(--wcblue)'},mk);
+  // parking
+  rect(-2.3,-5.6,19.2,1.4,'park');
+  for(let i=0;i<PARK.bays;i++){const x=PARK.x0+i*PARK.bw;
+    if(i===PARK.acc)rect(x+0.08,-5.6,PARK.bw-0.16,1.38,'bay-acc');
+    if(PARK.pick.includes(i))rect(x+0.08,-5.6,PARK.bw-0.16,1.38,'bay-ember');
+    el('line',{x1:sx(x),y1:sy(-4.2),x2:sx(x),y2:sy(-5.6),class:'pline'});}
+  // plinth/terrace
+  rect(-0.2,-2,15.4,2,'zout');
+  // floors
+  FLOORS.forEach(f=>rect(f[0],f[1],f[2],f[3],f[4]));
+  // stairs
+  for(let i=0;i<6;i++){rect(7.4,-2-(i+1)*0.3,3.6,0.3,'furn');}
+  // lift
+  rect(0.6,-3.6,1.5,1.5,'furn'); el('line',{x1:sx(0.6),y1:sy(-2.1),x2:sx(2.1),y2:sy(-3.6),class:'door'}); el('line',{x1:sx(2.1),y1:sy(-2.1),x2:sx(0.6),y2:sy(-3.6),class:'door'});
+  // furniture
+  F.forEach(o=>{
+    if(o.k==='chair'){const [x,y]=o.p;rect(x-0.21,y-0.21,0.42,0.42,o.m==='olive'?'furn fam':'furn');}
+    else if(o.k==='stool'){el('circle',{cx:sx(o.p[0]),cy:sy(o.p[1]),r:0.18*S,class:'furn emb'});}
+    else if(o.k==='plant'){el('circle',{cx:sx(o.p[0]),cy:sy(o.p[1]),r:0.25*S,class:'furn fam'});}
+    else if(o.k==='cubby'){const r=o.r;rect(r[0],r[1],r[2],r[3],'eq');for(let i=1;i<3;i++)el('line',{x1:sx(r[0]),x2:sx(r[0]+r[2]),y1:sy(r[1]+i*r[3]/3),y2:sy(r[1]+i*r[3]/3),class:'door'});}
+    else rect(o.r[0],o.r[1],o.r[2],o.r[3],o.c);
+  });
+  // hood outline
+  rect(13.85,2.0,1.15,4.6,'hood');
+  // walls: cut plane 1.2 m
+  WALLS.forEach(w=>{const [x1,y1,x2,y2,Y0=0,h=3]=w;const t=0.2;
+    const cut=Y0<=1.2&&Y0+h>=1.2;
+    const r=x1===x2?[x1-t/2,Math.min(y1,y2),t,Math.abs(y2-y1)]:[Math.min(x1,x2),y1-t/2,Math.abs(x2-x1),t];
+    if(cut)rect(r[0],r[1],r[2],r[3],'wall');
+    else if(Y0===0)rect(r[0],r[1],r[2],r[3],'lowwall');
+  });
+  GLASS.forEach(g=>{const [x1,y1,x2,y2,,, kind]=g;const t=0.12;
+    const r=x1===x2?[x1-t/2,Math.min(y1,y2),t,Math.abs(y2-y1)]:[Math.min(x1,x2),y1-t/2,Math.abs(x2-x1),t];
+    rect(r[0],r[1],r[2],r[3],'glass');
+    if(kind==='door'){const mx=(x1+x2)/2;el('line',{x1:sx(x1),y1:sy(y1-0.15),x2:sx(mx+0.1),y2:sy(y1-0.15),class:'door'});el('line',{x1:sx(mx-0.1),y1:sy(y1+0.15),x2:sx(x2),y2:sy(y1+0.15),class:'door'});}
+  });
+  SCREEN.forEach(([x1,y1,x2,y2,H=SCREEN_H])=>{const c=H<SCREEN_H?'screen low':'screen';x1===x2?rect(x1-0.06,y1,0.12,y2-y1,c):rect(x1,y1-0.06,x2-x1,0.12,c);});
+  MASH.forEach(m=>el('line',{x1:sx(m[0]),y1:sy(m[1]),x2:sx(m[2]),y2:sy(m[3]),class:'mash'}));
+  // swing doors
+  DOORS.forEach(d=>{const [hx,hy]=d.h,l=d.l;
+    const ax=hx+d.c[0]*l,ay=hy+d.c[1]*l,bx=hx+d.o[0]*l,by=hy+d.o[1]*l;
+    el('line',{x1:sx(hx),y1:sy(hy),x2:sx(bx),y2:sy(by),class:'door'});
+    const v1=[sx(ax)-sx(hx),sy(ay)-sy(hy)],v2=[sx(bx)-sx(hx),sy(by)-sy(hy)];
+    const sweep=(v1[0]*v2[1]-v1[1]*v2[0])>0?1:0;
+    el('path',{d:`M${sx(ax)},${sy(ay)} A${l*S},${l*S} 0 0 ${sweep} ${sx(bx)},${sy(by)}`,class:'door','stroke-dasharray':'3 3'});
+  });
+  D.turn.forEach(([x,y])=>el('circle',{cx:sx(x),cy:sy(y),r:0.75*S,class:'turn'}));
+  // zone labels
+  const zl=(x,y,ar,en)=>{const t=el('text',{x:sx(x),y:sy(y),class:'zl','text-anchor':'middle',direction:'rtl'});t.textContent=ar;const e=el('text',{x:sx(x),y:sy(y)+14,class:'zle','text-anchor':'middle',direction:LANG==='ar'?'rtl':'ltr'});e.textContent=tr(en);};
+  D.zl.forEach(a=>zl(...a));
+  zl(12.55,1.75,'المطبخ','KITCHEN');
+  zl(4.8,-1.05,'تراس مظلّل','COVERED TERRACE');
+  zl(3.9,-5.15,'مواقف مشتركة','SHARED PARKING · STEP 1.00 m');
+  // dimensions
+  const dimH=(x1,x2,y,txt)=>{el('line',{x1:sx(x1),x2:sx(x2),y1:sy(y),y2:sy(y),class:'dim'});[x1,x2].forEach(x=>el('line',{x1:sx(x),x2:sx(x),y1:sy(y)-5,y2:sy(y)+5,class:'dim'}));const t=el('text',{x:(sx(x1)+sx(x2))/2,y:sy(y)-5,class:'dimt','text-anchor':'middle'});t.textContent=txt;};
+  const dimV=(y1,y2,x,txt)=>{el('line',{x1:sx(x),x2:sx(x),y1:sy(y1),y2:sy(y2),class:'dim'});[y1,y2].forEach(y=>el('line',{x1:sx(x)-5,x2:sx(x)+5,y1:sy(y),y2:sy(y),class:'dim'}));const t=el('text',{x:sx(x)-7,y:(sy(y1)+sy(y2))/2,class:'dimt','text-anchor':'middle',transform:`rotate(-90 ${sx(x)-7} ${(sy(y1)+sy(y2))/2})`});t.textContent=txt;};
+  dimH(0,5,9.75,'5.00');dimH(5,10,9.75,'5.00');dimH(10,15,9.75,'5.00');dimH(0,15,10.35,'15.00');
+  dimV(0,9,-0.75,'9.00');dimV(-2,0,-0.75,'2.00');
+  // paths
+  const gP=el('g',{id:'gPaths'});
+  const pl=(pts,cls)=>el('polyline',{points:pts.map(p=>`${sx(p[0])},${sy(p[1])}`).join(' '),class:cls},gP);
+  pl(PATHS.main,'path-main');pl(PATHS.fam,'path-fam');pl(PATHS.pick,'path-pick');pl(PATHS.staff,'path-staff');
+  // air layer
+  const gA=el('g',{id:'gAir',class:'off'});
+  [[1.9,1.8],[3.4,3.9],[6.4,2.2],[7.6,4.6],[11.2,1.6],[13.1,5.2]].forEach(p=>{rect(p[0]-0.25,p[1]-0.25,0.5,0.5,'air-sup',gA);});
+  const arrow=(x1,y1,x2,y2)=>el('line',{x1:sx(x1),y1:sy(y1),x2:sx(x2),y2:sy(y2),class:'air-arrow'},gA);
+  D.arrows.forEach(a=>arrow(...a));arrow(8.9,3.6,10.9,3.6);arrow(14.55,5.4,15.7,5.4);arrow(8.8,-0.6,8.8,0.6);
+  const pill=(x,y,t)=>{const g=el('g',{},gA);el('rect',{x:sx(x)-26,y:sy(y)-12,width:52,height:22,rx:11,class:'air-pill'},g);const tt=el('text',{x:sx(x),y:sy(y)+4,class:'air-t','text-anchor':'middle'},g);tt.textContent=tr(t);};
+  D.pills.forEach(a=>pill(...a));pill(13.4,7.6,'− neg');pill(15.95,6.05,'exhaust');
+  // markers
+  const list=document.getElementById('keylist');list.innerHTML='';
+  MARKS.forEach(([n,x,y,txt])=>{
+    const g=el('g',{class:'mk',tabindex:0,role:'button','aria-label':`${n}: ${tr(txt)}`});
+    el('circle',{cx:sx(x),cy:sy(y),r:10},g);const t=el('text',{x:sx(x),y:sy(y)+4,'text-anchor':'middle'},g);t.textContent=n;
+    const li=document.createElement('li');li.id='k'+n;li.innerHTML=`<span class="k">${n}</span><span>${tr(txt)}</span>`;list.appendChild(li);
+    const go=()=>{li.classList.add('flash');li.scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});setTimeout(()=>li.classList.remove('flash'),1600);};
+    g.addEventListener('click',go);g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go();}});
+  });
+  [['tPaths','gPaths'],['tAir','gAir']].forEach(([b,g])=>document.getElementById(g).classList.toggle('off',document.getElementById(b).getAttribute('aria-pressed')!=='true'));
+}
+[['tPaths','gPaths'],['tAir','gAir']].forEach(([id,g])=>{const b=document.getElementById(id);b.addEventListener('click',()=>{const on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',on);document.getElementById(g).classList.toggle('off',!on);});});
+/* ===== Alternatives (mini plans, 15 × 9) ===== */
+function renderAlts(){
+  const box=document.getElementById('alts');
+  const mini=(rects)=>{const S=20,pad=4;let s=`<svg viewBox="0 0 ${15*S+pad*2} ${9*S+pad*2+16}" aria-hidden="true">`;
+    rects.forEach(([x0,y,w,d,cls,label])=>{const x=MIR?15-x0-w:x0;s+=`<rect x="${pad+x*S}" y="${pad+(9-y-d)*S}" width="${w*S}" height="${d*S}" class="${cls}" stroke="var(--ink)" stroke-width="1"/>`;
+      if(label)s+=`<text x="${pad+(x+w/2)*S}" y="${pad+(9-y-d/2)*S+4}" text-anchor="middle" class="mt" fill="var(--ink)" direction="rtl">${label}</text>`;});
+    s+=`<text x="${pad}" y="${9*S+pad*2+12}" class="mt" fill="var(--ink-soft)" style="font-family:var(--f-mono)">${tr('street side ↓')}</text></svg>`;return s;};
+  const A=[
+   {tag:'Recommended',rec:true,t:'All 3 units, family lounge at one end',svg:mini([[0,0,5,9,'zfam','ركن العائلة'],[0,6.8,2.3,2.2,'zwc',''],[5,0,5,9,'zmain','القاعة'],[7.2,6.9,2.8,2.1,'zwc',''],[10,0,5,9,'zkit','المطبخ']]),
+    li:['34 seats in two rooms that feel different','Kitchen at the end: chimney and service door','Licensed once, at full size']},
+   {tag:'Rejected',t:'2 units (90 m²), rent the third',svg:mini([[0,0,5,9,'zout','مؤجّر'],[5,0,5,9,'zmain','قاعة + ركن'],[10,0,5,9,'zkit','المطبخ'],[5,6.9,2.2,2.1,'zwc','']]),
+    li:['+ Keeps about ₪3,500/month of rent (example)','− The "family corner" is the end of the same room, so there is no real privacy','− About 22 seats; a cramped line at pickup peaks','− Growing later means a new permit and building work while open']},
+   {tag:'Rejected',t:'McDonald\'s-style: counter across all 3',svg:mini([[0,5.5,15,3.5,'zkit','مطبخ على طول الخلفية'],[0,0,15,5.5,'zmain','صالة واحدة على الزجاج'],[12.6,0,2.4,2.6,'zwc','']]),
+    li:['+ Familiar, one big room','− Everyone sits in a 5 m-deep strip against the street glass, so nobody has a refuge','− The kitchen has no free end wall, so the duct comes up through the roof seating','− Toilets are reached through the dining room']},
+   {tag:'Low-risk test',t:'1 unit, pickup only (45 m²), rent 2',svg:mini([[0,0,5,9,'zout','مؤجّر'],[5,0,5,9,'zout','مؤجّر'],[10,0,5,9,'zkit','مطبخ + استلام']]),
+    li:['+ Cheapest; under 50 m², so no accessible toilet is required','+ Tests demand with two units of rent coming in','− Delivery is off at launch, so you live on pickup alone','− No families, no dine-in experience, little brand presence']}
+  ];
+  box.innerHTML=A.map(a=>`<div class="alt${a.rec?' rec':''}"><div class="tag">${tr(a.tag)}</div><h3>${tr(a.t)}</h3>${a.svg}<ul>${a.li.map(x=>`<li>${tr(x)}</li>`).join('')}</ul></div>`).join('');
+  const arrowed=(rects,lines)=>mini(rects).replace('</svg>',lines.map(([c,pts])=>`<polyline fill="none" stroke="${c}" stroke-width="3" points="${pts.map(([x,y])=>`${4+(15-x)*20},${4+(9-y)*20}`).join(' ')}"/><circle fill="${c}" r="5" cx="${4+(15-pts[pts.length-1][0])*20}" cy="${4+(9-pts[pts.length-1][1])*20}"/>`).join('')+'</svg>');
+  const base=[[0,0,5,9,'zfam','جلسات هادئة'],[5,0,5,9,'zmain','القاعة'],[10,0,5,9,'zkit','المطبخ']];
+  document.getElementById('wcframes').innerHTML=[
+   {tag:'Rejected',t:'Both in the far corner',svg:arrowed(base.concat([[0,6.7,3.4,2.3,'zwc',LANG==='ar'?'حمّام':'WC']]),[['var(--ember)',[[7.5,4.5],[5,6],[3.4,7.8]]]]),n:'Orange: a man crossing the whole quiet side.'},
+   {tag:'Options B and C',rec:true,t:'On the line between the two sides',svg:arrowed(base.concat([[4.6,6.7,1.8,2.3,'zwc','نساء'],[6.4,6.7,1.8,2.3,'zwc','رجال']]),[['var(--olive)',[[3.6,4.5],[3.6,7.5],[4.6,7.5]]],['var(--ember)',[[9.1,4.5],[9.1,7.5],[8.2,7.5]]]]),n:'Green: women. Orange: men. The paths never meet.'}
+  ].map(c=>`<div class="alt${c.rec?' rec':''}"><div class="tag">${tr(c.tag)}</div><h3>${tr(c.t)}</h3>${c.svg}<p class="small">${tr(c.n)}</p></div>`).join('');
+}
+
+/* ===== Money check: plates/day so the lounge covers forgone rent. Net price strips 18% VAT. ===== */
+(function money(){
+  const $=id=>document.getElementById(id);
+  const run=()=>{const rent=+$('mRent').value||0,tk=+$('mTicket').value||0,cost=Math.min(95,Math.max(0,+$('mCost').value||0)),days=Math.max(1,+$('mDays').value||26);
+    const each=tk/1.18*(1-cost/100);
+    if(each<=0){$('mDay').textContent='–';$('mMonth').textContent='–';$('mEach').textContent='–';return;}
+    const month=rent/each;$('mDay').textContent=(month/days).toFixed(1);$('mMonth').textContent=Math.ceil(month);$('mEach').textContent='₪'+each.toFixed(1);};
+  ['mRent','mTicket','mCost','mDays'].forEach(id=>$(id).addEventListener('input',run));runMoney=run;run();
+})();
+/* ===== 3D model ===== */
+(function three(){
+  const canvas=document.getElementById('scene'),labelsEl=document.getElementById('labels');
+  if(!window.THREE||!THREE.OrbitControls){canvas.replaceWith(Object.assign(document.createElement('div'),{className:'fail',textContent:tr('The 3D model could not load here. The floor plan below shows the same layout.')}));return;}
+  const CX=7.5,CY=2;
+  const V=(x,y,Y)=>new THREE.Vector3(MXP(x)-CX,Y,-(y-CY));
+  const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
+  renderer.setPixelRatio(Math.min(2,window.devicePixelRatio||1));
+  renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+  renderer.outputEncoding=THREE.sRGBEncoding;
+  const scene=new THREE.Scene();
+  const camera=new THREE.PerspectiveCamera(42,1,0.1,300);
+  const controls=new THREE.OrbitControls(camera,canvas);
+  controls.enableDamping=true;controls.dampingFactor=0.08;controls.maxPolarAngle=Math.PI*0.495;controls.minDistance=1.2;controls.maxDistance=70;
+
+  scene.add(new THREE.HemisphereLight(0xfff8ee,0x8a8478,0.75));
+  const sun=new THREE.DirectionalLight(0xfff2dc,0.95);sun.position.set(-14,26,22);sun.castShadow=true;
+  sun.shadow.mapSize.set(2048,2048);const sc=sun.shadow.camera;sc.left=-24;sc.right=24;sc.top=24;sc.bottom=-24;sc.near=1;sc.far=90;sun.shadow.bias=-0.0006;
+  scene.add(sun);
+
+  const std=(c,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:0.85,metalness:0},o));
+  const M={
+    wall:std(0xEFEAE2),wood:std(0xA47450,{roughness:0.7}),porc:std(0xD9CFC0,{roughness:0.55}),ktile:std(0xA4AAA6,{roughness:0.8}),wtile:std(0xDCE3E4,{roughness:0.5}),
+    olive:std(0x5B8A65),charcoal:std(0x3A3F3C),ember:std(0xDE6B35),white:std(0xF5F4F0,{roughness:0.3}),
+    steel:std(0xC9CED1,{metalness:0.65,roughness:0.35}),darksteel:std(0x8D959A,{metalness:0.6,roughness:0.4}),black:std(0x222423,{roughness:0.3}),
+    planter:std(0x6E6A62),green:std(0x4E7D4F,{roughness:0.9}),deck:std(0x7A5A3F,{roughness:0.8}),plinth:std(0xCFC6B8),
+    asphalt:std(0x4A4D4B,{roughness:0.95}),street:std(0x2E302F,{roughness:0.95}),walk:std(0xB9B3A8),paint:std(0xF2F0EA),
+    acc:std(0x3F6F8F),pickpaint:std(0xDE6B35,{roughness:0.9}),kraft:std(0xC8A47A),
+    glass:new THREE.MeshStandardMaterial({color:0xBFD8E0,transparent:true,opacity:0.22,roughness:0.05,metalness:0.1,depthWrite:false}),
+    doorglass:new THREE.MeshStandardMaterial({color:0x9DB8C2,transparent:true,opacity:0.35,roughness:0.05,metalness:0.2,depthWrite:false}),
+    play:std(0xB9C9A8),screen:std(0xC7B299),protein:std(0xB8492A),carb:std(0xC79A4A),fibre:std(0x5E9A5A),skin:std(0xC89F7E),
+  };
+  const walls=[],pathMeshes=[],groups={};let cur,design='C';
+  const box=(x,y,w,d,Y0,h,mat,o={})=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(MXP(x+w/2)-CX,Y0+h/2,-(y+d/2-CY));
+    m.castShadow=o.cast!==false&&!mat.transparent;m.receiveShadow=true;if(o.wall){m.userData.base={Y0,h};walls.push(m);}cur.add(m);return m;};
+  const cyl=(x,y,r,Y0,h,mat,seg=16)=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,seg),mat);m.position.set(MXP(x)-CX,Y0+h/2,-(y-CY));m.castShadow=true;m.receiveShadow=true;cur.add(m);return m;};
+  const segRect=(x1,y1,x2,y2,t)=>x1===x2?[x1-t/2,Math.min(y1,y2),t,Math.abs(y2-y1)]:[Math.min(x1,x2),y1-t/2,Math.abs(x2-x1),t];
+
+  Object.keys(DESIGNS).forEach(key=>{const {WALLS,GLASS,MASH,FLOORS,SCREEN,F,PATHS}=DESIGNS[key];cur=new THREE.Group();scene.add(cur);groups[key]=cur;
+  // ground
+  box(-6,-24,27.5,7.2,-1.12,0.04,M.street,{cast:false});
+  box(-6,-16.8,27.5,1.8,-1.12,0.14,M.walk,{cast:false});
+  box(-6,-15,27.5,12.9,-1.1,0.1,M.asphalt,{cast:false});
+  for(let x=-5;x<21;x+=4)box(x,-20.5,2,0.12,-1.075,0.01,M.paint,{cast:false});
+  for(let i=0;i<=PARK.bays;i++)box(PARK.x0+i*PARK.bw-0.05,PARK.y2,0.1,PARK.y1-PARK.y2,-1.0,0.008,M.paint,{cast:false});
+  box(PARK.x0+PARK.acc*PARK.bw+0.1,PARK.y2+0.1,PARK.bw-0.2,PARK.y1-PARK.y2-0.2,-1.0,0.006,M.acc,{cast:false});
+  PARK.pick.forEach(i=>box(PARK.x0+i*PARK.bw+0.1,PARK.y2+0.1,PARK.bw-0.2,PARK.y1-PARK.y2-0.2,-1.0,0.006,M.pickpaint,{cast:false}));
+  // plinth + terrace
+  box(-0.2,-2,15.4,11.3,-1,1,M.plinth);
+  box(0,-2,15,2,0,0.03,M.deck,{cast:false});
+  FLOORS.forEach(f=>box(f[0],f[1],f[2],f[3],0.001,0.02,M[f[5]],{cast:false}));
+  // stairs
+  for(let i=0;i<5;i++)box(7.4,-2-(i+1)*0.3,3.6,0.3,-1,1-(i+1)/6,M.plinth);
+  // lift
+  box(0.6,-3.6,1.5,1.5,-1,0.1,M.darksteel);box(0.6,-3.6,0.05,1.5,-0.9,1.1,M.glass);box(2.05,-3.6,0.05,1.5,-0.9,1.1,M.glass);box(0.6,-3.6,1.5,0.05,-0.9,1.1,M.glass);box(0.6,-2.2,1.5,0.15,-1,2.1,M.darksteel);
+  // walls
+  WALLS.forEach(w=>{const [x1,y1,x2,y2,Y0=0,h=3]=w;const r=segRect(x1,y1,x2,y2,0.2);box(r[0],r[1],r[2],r[3],Y0,h,M.wall,{wall:true});});
+  GLASS.forEach(g=>{const [x1,y1,x2,y2,Y0,h,kind]=g;const r=segRect(x1,y1,x2,y2,0.05);box(r[0],r[1],r[2],r[3],Y0,h,kind==='door'?M.doorglass:M.glass,{cast:false});
+    if(kind==='door'){box(r[0],r[1],0.05,r[3],0,h,M.charcoal);box(r[0]+r[2]-0.05,r[1],0.05,r[3],0,h,M.charcoal);}});
+  SCREEN.forEach(([x1,y1,x2,y2,H=SCREEN_H])=>{const r=segRect(x1,y1,x2,y2,0.1);box(r[0],r[1],r[2],r[3],0,Math.min(SCREEN_SOLID,H),M.screen,{wall:true});box(r[0],r[1],r[2],r[3],H,0.05,M.wood);});
+  // mullions on facade glass
+  [0,1.5,2.5,5,8,9.6,10].forEach(x=>box(x-0.03,-0.04,0.06,0.08,0,2.6,M.charcoal));
+  // mashrabiya (canvas lattice)
+  const mc=document.createElement('canvas');mc.width=mc.height=256;const mx=mc.getContext('2d');
+  mx.strokeStyle='#fff';mx.lineWidth=9;
+  for(let i=0;i<=4;i++)for(let j=0;j<=4;j++){const cx=i*64,cy=j*64;mx.beginPath();mx.arc(cx,cy,22,0,Math.PI*2);mx.stroke();mx.beginPath();mx.moveTo(cx-32,cy);mx.lineTo(cx,cy-32);mx.lineTo(cx+32,cy);mx.lineTo(cx,cy+32);mx.closePath();mx.stroke();}
+  const mtex=new THREE.CanvasTexture(mc);mtex.wrapS=mtex.wrapT=THREE.RepeatWrapping;
+  MASH.forEach(m=>{const [x1,y1,x2,y2,Y0,h]=m;const len=Math.hypot(x2-x1,y2-y1);const t=mtex.clone();t.needsUpdate=true;t.repeat.set(len/0.5,h/0.5);
+    const mat=new THREE.MeshStandardMaterial({color:0x8A5A36,alphaMap:t,transparent:true,alphaTest:0.5,side:THREE.DoubleSide,roughness:0.8});
+    const p=new THREE.Mesh(new THREE.PlaneGeometry(len,h),mat);p.position.copy(V((x1+x2)/2,(y1+y2)/2,Y0+h/2));if(x1===x2)p.rotation.y=Math.PI/2;p.castShadow=true;cur.add(p);});
+  // furniture & equipment
+  const chair=(x,y,f,mat)=>{const s=0.42;box(x-s/2,y-s/2,s,s,0.42,0.06,mat);
+    const back={N:[x-s/2,y-s/2-0.0,s,0.06],S:[x-s/2,y+s/2-0.06,s,0.06],E:[x-s/2,y-s/2,0.06,s],W:[x+s/2-0.06,y-s/2,0.06,s]}[f];
+    box(back[0],back[1],back[2],back[3],0.48,0.45,mat);cyl(x,y,0.03,0,0.42,M.charcoal,6);};
+  F.forEach(o=>{
+    if(o.k==='chair')return chair(o.p[0],o.p[1],o.f,M[o.m]);
+    if(o.k==='stool'){cyl(o.p[0],o.p[1],0.18,0.7,0.06,M.ember);cyl(o.p[0],o.p[1],0.025,0,0.7,M.charcoal,6);return;}
+    if(o.k==='plant'){cyl(o.p[0],o.p[1],0.2,0,0.45,M.planter);const s=new THREE.Mesh(new THREE.SphereGeometry(0.34,12,10),M.green);s.position.copy(V(o.p[0],o.p[1],0.85));s.castShadow=true;cur.add(s);return;}
+    if(o.k==='cubby'){const [x,y,w,d]=o.r;for(let i=0;i<4;i++)box(x,y,w,d,0.8+i*0.4,0.03,M.steel);for(let j=0;j<4;j++)box(x,y+j*d/3-0.015,w,0.03,0.8,1.2,M.steel);
+      [[0,0],[1,1],[2,0],[1,2]].forEach(([a,b])=>box(x+0.05,y+a*d/3+0.08,0.2,0.28,0.83+b*0.4,0.26,M.kraft));return;}
+    const [x,y,w,d]=o.r;const Y0=o.Y0||0;
+    if(o.k==='table'){box(x,y,w,d,o.h-0.04,0.04,M[o.m]);cyl(x+w/2,y+d/2,0.05,0,o.h-0.04,M.charcoal,8);return;}
+    if(o.k==='bench'){box(x,y,w,d,0,o.h,M[o.m]);const b={N:[x,y+d-0.12,w,0.12],S:[x,y,w,0.12],W:[x,y,0.12,d],E:[x+w-0.12,y,0.12,d]}[o.back];box(b[0],b[1],b[2],b[3],o.h,0.65,M[o.m]);return;}
+    box(x,y,w,d,Y0,o.h,M[o.m]);
+    if(o.top)box(x+0.05,y+0.05,w-0.1,d-0.1,Y0+o.h,0.03,M[o.top],{cast:false});
+  });
+  F.filter(o=>o.r&&o.m==='planter').forEach(o=>box(o.r[0]+0.05,o.r[1]+0.05,o.r[2]-0.1,o.r[3]-0.1,0.6,0.35,M.green));
+  cyl(14.55,5.25,0.22,0.9,0.35,M.white); // rice cooker
+  // hood + chimney
+  box(13.85,2.0,1.15,4.6,2.05,0.55,M.steel);
+  box(15,4.1,0.6,0.4,2.2,0.4,M.steel);box(15.2,4.1,0.4,0.4,2.2,8.3,M.steel);box(15.1,4.0,0.6,0.6,10.5,0.08,M.steel);
+  // pergola
+  [0.1,5,10,14.9].forEach(x=>box(x-0.06,-1.95,0.12,0.12,0,3.15,M.charcoal));
+  box(0,-1.98,15,0.16,3.0,0.16,M.charcoal);
+  for(let x=0.2;x<15;x+=0.45)box(x,-2.0,0.06,2.0,3.16,0.12,M.wood);
+  // sign band with text
+  const sgn=document.createElement('canvas');sgn.width=2048;sgn.height=128;
+  const sb=new THREE.CanvasTexture(sgn);sb.encoding=THREE.sRGBEncoding;
+  const drawSign=()=>{const c=sgn.getContext('2d');c.fillStyle='#1C1F1D';c.fillRect(0,0,2048,128);
+    c.fillStyle='#DE6B35';c.font='700 84px "IBM Plex Sans Arabic", Tahoma, sans-serif';c.textAlign='center';c.textBaseline='middle';c.direction='rtl';c.fillText('موزون',1100,66);
+    c.direction='ltr';c.fillStyle='#ECE8E0';c.font='600 40px "Plus Jakarta Sans", sans-serif';c.fillText('M A W Z O O N',820,68);
+    c.font='500 40px "IBM Plex Sans Arabic", Tahoma, sans-serif';c.direction='rtl';c.fillText('أطباق متوازنة',1420,68);
+    c.fillStyle='#ECE8E0';c.font='500 30px "IBM Plex Sans Arabic", Tahoma, sans-serif';c.fillText(key==='A'?'ركن العائلة':'جلسات هادئة',MIR?1780:270,68);c.fillText('استلام الطلبات',MIR?300:1700,68);
+    sb.needsUpdate=true;};
+  drawSign();
+  const signMats=[M.charcoal,M.charcoal,M.charcoal,M.charcoal,new THREE.MeshStandardMaterial({map:sb,roughness:0.6}),M.charcoal];
+  const sign=new THREE.Mesh(new THREE.BoxGeometry(15,0.45,0.12),signMats);sign.position.copy(V(7.5,-0.26,2.83));sign.castShadow=true;cur.add(sign);
+  // menu board above the line (faces the hall)
+  const mnu=document.createElement('canvas');mnu.width=1024;mnu.height=224;const mt=new THREE.CanvasTexture(mnu);mt.encoding=THREE.sRGBEncoding;
+  const drawMenu=()=>{const c=mnu.getContext('2d');c.fillStyle='#1C1F1D';c.fillRect(0,0,1024,224);
+    const cols=[['بروتين','#DE6B35'],['نشويات','#D6A653'],['ألياف','#86B48F']];
+    c.textAlign='center';c.textBaseline='middle';c.direction='rtl';
+    // Columns follow the line's direction of travel (protein nearest the door).
+    cols.forEach(([t,col],i)=>{const x=MIR?(i+0.5)*(1024/3):1024-(i+0.5)*(1024/3);c.fillStyle=col;c.font='700 58px "IBM Plex Sans Arabic", Tahoma, sans-serif';c.fillText(t,x,80);
+      c.fillStyle='#ECE8E0';c.font='600 44px "Plus Jakarta Sans", sans-serif';c.direction='ltr';c.fillText(String(i+1),x,160);c.direction='rtl';});
+    mt.needsUpdate=true;};
+  drawMenu();
+  const mMat=new THREE.MeshStandardMaterial({map:mt,roughness:0.6});
+  const mb=new THREE.Mesh(new THREE.BoxGeometry(0.03,0.7,3.2),MIR?[mMat,M.charcoal,M.charcoal,M.charcoal,M.charcoal,M.charcoal]:[M.charcoal,mMat,M.charcoal,M.charcoal,M.charcoal,M.charcoal]);
+  mb.position.copy(V(9.86,3.65,2.6));cur.add(mb);
+  // pylon sign
+  const py=document.createElement('canvas');py.width=256;py.height=512;const pt=new THREE.CanvasTexture(py);pt.encoding=THREE.sRGBEncoding;
+  const drawPy=()=>{const c=py.getContext('2d');c.fillStyle='#DE6B35';c.fillRect(0,0,256,512);c.fillStyle='#FFFFFF';c.textAlign='center';c.textBaseline='middle';c.direction='rtl';
+    c.font='700 76px "IBM Plex Sans Arabic", Tahoma, sans-serif';c.fillText('موزون',128,200);c.font='500 30px "IBM Plex Sans Arabic", Tahoma, sans-serif';c.fillText('أطباق صحية',128,300);c.fillText('P ←',128,400);pt.needsUpdate=true;};
+  drawPy();
+  box(20.4,-15.5,0.2,0.2,-1,3.0,M.charcoal);
+  const pm=new THREE.MeshStandardMaterial({map:pt,roughness:0.6});
+  const pyl=new THREE.Mesh(new THREE.BoxGeometry(0.25,2.2,1.1),[pm,pm,M.ember,M.ember,M.ember,M.ember]);pyl.position.copy(V(20.5,-15.4,3.1));pyl.castShadow=true;cur.add(pyl);
+  if(document.fonts&&document.fonts.load){Promise.all(['700 84px "IBM Plex Sans Arabic"','600 40px "Plus Jakarta Sans"'].map(f=>document.fonts.load(f))).then(()=>{drawSign();drawMenu();drawPy();render();}).catch(()=>{});}
+  // cars
+  const car=(x,y,along,col,Y0=-1)=>{const L=4.3,Wd=1.8;const w=along==='y'?Wd:L,d=along==='y'?L:Wd;const mat=std(col,{roughness:0.35,metalness:0.4});
+    box(x-w/2,y-d/2,w,d,Y0+0.25,0.62,mat);const cw=along==='y'?1.6:2.2,cd=along==='y'?2.2:1.6;box(x-cw/2,y-cd/2+(along==='y'?-0.2:0),cw,cd,Y0+0.87,0.5,M.doorglass);
+    [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([a,b])=>{const wx=x+a*(w/2-0.05)*(along==='y'?1:0.75),wy=y+b*(d/2-0.05)*(along==='y'?0.75:1);const t=new THREE.Mesh(new THREE.CylinderGeometry(0.32,0.32,0.22,14),M.black);t.rotation.z=along==='y'?Math.PI/2:0;if(along!=='y')t.rotation.x=Math.PI/2;t.position.copy(V(wx,wy,Y0+0.32));cur.add(t);});};
+  car(-3.75,-6.8,'y',0xE7E7E2);car(3.75,-6.8,'y',0x51565A);car(13.75,-6.8,'y',0x9B2F2A);car(18.75,-6.8,'y',0xD8D3C8);
+  car(4,-19,'x',0x2F4A68,-1.08);car(15,-22.2,'x',0xBDBDB8,-1.08);
+  // people (scale)
+  const person=(x,y,col,Y0=0,seated=false)=>{const h=seated?0.55:1.15;cyl(x,y,0.19,Y0+(seated?0.45:0),h,std(col),10);const s=new THREE.Mesh(new THREE.SphereGeometry(0.13,12,10),M.skin);s.position.copy(V(x,y,Y0+(seated?0.45:0)+h+0.15));s.castShadow=true;cur.add(s);};
+  person(9.35,2.6,0x2F4A68);person(9.35,3.5,0x6B5A4A);person(12.6,-0.6,0x3A3F3C);person(11.3,3.6,0xF2F0EA);person(13.4,4.3,0xF2F0EA);person(12.7,1.1,0xF2F0EA);
+  (key==='A'?[[2.45,1.5],[3.95,1.5],[2.45,2.3]]:[[3.55,1.0],[3.55,2.8],[0.62,0.6]]).forEach(([x,y],i)=>person(x,y,[0x5B3F5A,0x2F4A68,0x8A6B4B][i],0,true));person(6.25,0.85,0x51565A,0,true);person(1.35,-4.6,0x5B3F5A,-1);
+  // paths as tubes
+    const tube=(pts,col)=>{const cp=new THREE.CurvePath();for(let i=0;i<pts.length-1;i++){const a=pts[i],b=pts[i+1];cp.add(new THREE.LineCurve3(V(a[0],a[1],a[2]+0.06),V(b[0],b[1],b[2]+0.06)));}
+    const m=new THREE.Mesh(new THREE.TubeGeometry(cp,pts.length*24,0.05,6,false),new THREE.MeshBasicMaterial({color:col}));cur.add(m);pathMeshes.push(m);};
+  tube(PATHS.main,0xDE6B35);tube(PATHS.fam,0x5B8A65);tube(PATHS.pick,0xF0A27A);tube(PATHS.staff,0x8D959A);
+
+  if(key!=='A')[[1.2,7.1,0xDE6B35],[1.9,6.7,0x3F6F8F]].forEach(([x,y,c])=>{cyl(x,y,0.13,0.04,0.45,std(c),10);const s=new THREE.Mesh(new THREE.SphereGeometry(0.11,12,10),M.skin);s.position.copy(V(x,y,0.6));cur.add(s);});
+  });
+
+  // labels
+  const lbEls=Object.keys(DESIGNS).flatMap(key=>DESIGNS[key].LB.map(([x,y,Y,a,e])=>{const d=document.createElement('div');d.className='lbl';d.innerHTML=`<span class="a">${a}</span><span class="e">${e}</span>`;labelsEl.appendChild(d);return {d,v:V(x,y,Y),key};}));
+  let showLabels=true;
+  const tmp=new THREE.Vector3();
+  const placeLabels=()=>{const w=canvas.clientWidth,h=canvas.clientHeight;
+    lbEls.forEach(({d,v,key})=>{tmp.copy(v).project(camera);const vis=key===design&&showLabels&&tmp.z<1&&tmp.z>-1&&Math.abs(tmp.x)<1.1&&Math.abs(tmp.y)<1.1&&camera.position.distanceTo(v)>1.5;
+      d.classList.toggle('hide',!vis);if(vis){d.style.left=((tmp.x+1)/2*w)+'px';d.style.top=((1-tmp.y)/2*h)+'px';}});};
+
+  // views
+  const VIEWS={
+    overview:{p:V(0.5,-25,13),t:V(7.5,2.5,0)},
+    top:{p:V(7.5,1.9,30),t:V(7.5,2.0,0)},
+    walkin:{p:V(8.9,-1.4,1.65),t:V(8.0,5.5,1.1)},
+    family:{p:V(4.4,0.7,1.6),t:V(1.0,5.0,0.8)},
+    kitchen:{p:V(11.2,0.9,2.7),t:V(14.0,5.6,0.8)},
+    pickup:{p:V(12.6,-8.5,0.8),t:V(12.0,0,0.6)},
+    play:{p:V(4.6,2.2,3.4),t:V(1.2,7.2,0.5)},
+    wc:{p:V(6.4,2.4,7.5),t:V(6.4,7.4,0)}
+  };
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let anim=null;
+  const go=(name)=>{const v=VIEWS[name];if(!v)return;
+    if(reduce){camera.position.copy(v.p);controls.target.copy(v.t);controls.update();render();return;}
+    anim={p0:camera.position.clone(),t0:controls.target.clone(),p1:v.p,t1:v.t,s:performance.now(),d:900};loop();};
+  document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('[data-view]').forEach(x=>x.setAttribute('aria-pressed',x===b));go(b.dataset.view);}));
+  const toggle=(id,fn)=>{const b=document.getElementById(id);b.addEventListener('click',()=>{const on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',on);fn(on);render();});};
+  toggle('tWalls',on=>walls.forEach(m=>{const {Y0,h}=m.userData.base;if(Y0>=2){m.visible=!on;return;}const nh=on?Math.min(h,1.2):h;m.scale.y=nh/h;m.position.y=Y0+nh/2;}));
+  toggle('tLabels',on=>{showLabels=on;});
+  toggle('tPaths3',on=>pathMeshes.forEach(m=>m.visible=on));
+
+  const setBg=()=>{const c=getComputedStyle(document.documentElement).getPropertyValue('--scene-bg').trim()||'#E8E3D9';scene.background=new THREE.Color(c);scene.fog=new THREE.Fog(c,55,120);render();};
+  const resize=()=>{const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();render();};
+  let raf=0;
+  function render(){renderer.render(scene,camera);placeLabels();}
+  function loop(){cancelAnimationFrame(raf);raf=requestAnimationFrame(tick);}
+  function tick(now){let more=false;
+    if(anim){const k=Math.min(1,(now-anim.s)/anim.d),e=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;
+      camera.position.lerpVectors(anim.p0,anim.p1,e);controls.target.lerpVectors(anim.t0,anim.t1,e);if(k<1)more=true;else anim=null;}
+    if(controls.update())more=true;
+    render();if(more||anim)raf=requestAnimationFrame(tick);}
+  controls.addEventListener('change',()=>{if(!anim)loop();});
+  canvas.addEventListener('pointerdown',()=>{anim=null;});
+  camera.position.copy(VIEWS.overview.p);controls.target.copy(VIEWS.overview.t);controls.update();
+  new ResizeObserver(resize).observe(canvas);
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change',setBg);
+  new MutationObserver(setBg).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+  setBg();resize();
+  show3D=k=>{design=k;Object.keys(groups).forEach(n=>groups[n].visible=n===k);render();};
+})();
+
+function setDesign(k){
+  DESIGN=k;
+  document.querySelectorAll('[data-only]').forEach(e=>e.hidden=!e.dataset.only.includes(k));
+  document.querySelectorAll('[data-design]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.design===k));
+  drawPlan(k);show3D(k);
+}
+document.querySelectorAll('[data-design]').forEach(b=>b.addEventListener('click',()=>setDesign(b.dataset.design)));
+document.querySelectorAll('[data-lang]').forEach(b=>b.addEventListener('click',()=>setLang(b.dataset.lang)));
+setLang(LANG);
+</script>
